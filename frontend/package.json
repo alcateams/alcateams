@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "format:check": "oxfmt --check",
     "format": "oxfmt",
-    "knip": "knip"
+    "knip": "knip",
+    "test": "vitest run"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.2",
@@ -74,6 +75,7 @@
     "oxfmt": "^0.75.0",
     "oxlint": "^1.90.0",
     "typescript": "~6.0.3",
-    "vite": "^8.3.5"
+    "vite": "^8.3.5",
+    "vitest": "^5.1.2"
   }
 }

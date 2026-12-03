@@ -30,11 +30,12 @@ export const makeCommunityRepository = () =>
     findByName: vi.fn<CommunityRepositoryPort["findByName"]>(async () => null),
     findById: vi.fn<CommunityRepositoryPort["findById"]>(async () => null),
     listForUser: vi.fn<CommunityRepositoryPort["listForUser"]>(async () => []),
-    search: vi.fn(async () => []),
+    search: vi.fn<CommunityRepositoryPort["search"]>(async () => []),
     addMember: vi.fn(async () => {}),
     findMemberRole: vi.fn<CommunityRepositoryPort["findMemberRole"]>(async () => "MEMBER"),
     listMemberIds: vi.fn<CommunityRepositoryPort["listMemberIds"]>(async () => []),
     countModerators: vi.fn<CommunityRepositoryPort["countModerators"]>(async () => 1),
+    countMembers: vi.fn<CommunityRepositoryPort["countMembers"]>(async () => new Map()),
     removeMember: vi.fn<CommunityRepositoryPort["removeMember"]>(async () => {}),
     addSubGroup: vi.fn<CommunityRepositoryPort["addSubGroup"]>(),
   }) satisfies CommunityRepositoryPort;
@@ -58,6 +59,7 @@ export const makeMessageRepository = () =>
       nextCursor: null,
     })),
     updateRainbowSync: vi.fn<MessageRepositoryPort["updateRainbowSync"]>(async () => {}),
+    getActivity: vi.fn<MessageRepositoryPort["getActivity"]>(async () => new Map()),
   }) satisfies MessageRepositoryPort;
 
 export const makeMessagingProvider = () =>

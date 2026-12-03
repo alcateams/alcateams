@@ -15,6 +15,8 @@ export interface CommunityRepositoryPort {
   findMemberRole(communityId: string, userId: string): Promise<CommunityRole | null>;
   listMemberIds(communityId: string): Promise<string[]>;
   countModerators(communityId: string): Promise<number>;
+  /** Member count of each given community; a community without members is absent from the map. */
+  countMembers(communityIds: string[]): Promise<Map<string, number>>;
   /** Removes the user from the community. Throws `NotCommunityMemberError` if not a member. */
   removeMember(communityId: string, userId: string): Promise<void>;
   /**

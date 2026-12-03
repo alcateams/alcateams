@@ -1,0 +1,176 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+// Point the repositories at the throwaway PostgreSQL started by `postgres.global-setup.ts`.
+vi.mock("../../../lib/database", async () => {
+  const { inject } = await import("vitest");
+  const { PrismaPg } = await import("@prisma/adapter-pg");
+  const { PrismaClient } = await import("../../../generated/prisma/client");
+  const adapter = new PrismaPg({ connectionString: inject("databaseUrl") });
+  return { database: new PrismaClient({ adapter }) };
+});
+
+import { database } from "../../../lib/database";
+import { MessageRepository } from "./message.repository";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const now = Date.now();
+const daysAgo = (days: number) => new Date(now - days * DAY_MS);
+const SINCE = daysAgo(30);
+
+/** Creates a community with one channel per given name; returns the channel ids by name. */
+async function createCommunity(id: string, channels: string[]) {
+  await database.community.create({
+    data: {
+      id,
+      name: id,
+      description: `${id} description`,
+      subGroups: {
+        create: channels.map((name) => ({
+          id: `${id}-${name}`,
+          name,
+          theme: name,
+          rainbowBubbleId: `bubble-${id}-${name}`,
+        })),
+      },
+    },
+  });
+}
+
+async function post(subGroupId: string, authorId: string, createdAt: Date) {
+  await database.message.create({
+    data: { subGroupId, authorId, text: "Bonjour", createdAt },
+  });
+}
+
+describe("MessageRepository.getActivity (PostgreSQL)", () => {
+  beforeAll(async () => {
+    await database.user.createMany({
+      data: [
+        { id: "alice", email: "alice@test.local", pseudo: "alice" },
+        { id: "bob", email: "bob@test.local", pseudo: "bob" },
+        { id: "carol", email: "carol@test.local", pseudo: "carol" },
+      ],
+    });
+    await createCommunity("photo", ["general", "portraits"]);
+    await createCommunity("ancienne", ["general"]);
+    await createCommunity("vide", ["general"]);
+    await createCommunity("autre", ["general"]);
+    await createCommunity("limite", ["general"]);
+    await createCommunity("quittee", ["general"]);
+    // Carol is no member of "photo" nor "quittee": she posted there, then left.
+    await database.communityMember.createMany({
+      data: [
+        { communityId: "photo", userId: "alice" },
+        { communityId: "photo", userId: "bob" },
+        { communityId: "ancienne", userId: "bob" },
+        { communityId: "autre", userId: "alice" },
+        { communityId: "limite", userId: "alice" },
+        { communityId: "limite", userId: "bob" },
+      ],
+    });
+
+    // Alice posts in both channels of "photo": she must still count as one author.
+    await post("photo-general", "alice", daysAgo(2));
+    await post("photo-portraits", "alice", daysAgo(5));
+    await post("photo-general", "bob", daysAgo(1));
+    await post("photo-general", "carol", daysAgo(3));
+    // Outside the 30-day window: not counted, but older than the last message anyway.
+    await post("photo-portraits", "alice", daysAgo(40));
+
+    // Only an old message: no recent activity, but a last message date.
+    await post("ancienne-general", "bob", daysAgo(40));
+
+    // Active, but not among the communities requested by `getActivity` below.
+    await post("autre-general", "alice", daysAgo(1));
+
+    // Only a former member posted recently.
+    await post("quittee-general", "carol", daysAgo(1));
+
+    // On each side of the window start (timestamps are stored to the millisecond).
+    await post("limite-general", "alice", SINCE);
+    await post("limite-general", "bob", new Date(SINCE.getTime() - 1));
+  });
+
+  afterAll(async () => {
+    // Children first, as in Prisma's integration testing guide.
+    await database.$transaction([
+      database.message.deleteMany(),
+      database.subGroup.deleteMany(),
+      database.communityMember.deleteMany(),
+      database.community.deleteMany(),
+      database.user.deleteMany(),
+    ]);
+    await database.$disconnect();
+  });
+
+  const getActivity = () =>
+    new MessageRepository().getActivity(["photo", "ancienne", "vide"], SINCE);
+
+  it("counts the messages of the last 30 days across all channels, former members' included", async () => {
+    const photo = (await getActivity()).get("photo");
+
+    // Alice ×2, Bob and Carol; Alice's 40-day-old message is out of the window.
+    expect(photo?.messageCount).toBe(4);
+  });
+
+  it("counts an author posting in several channels only once", async () => {
+    const photo = (await getActivity()).get("photo");
+
+    // Alice and Bob: Alice once despite her two channels, Carol left the community.
+    expect(photo?.activeMemberCount).toBe(2);
+  });
+
+  it("does not count an author who left the community as an active member", async () => {
+    const activity = await new MessageRepository().getActivity(["quittee"], SINCE);
+
+    // Her message is still activity, but she is no member: active members never exceed members.
+    expect(activity.get("quittee")).toEqual({
+      messageCount: 1,
+      activeMemberCount: 0,
+      lastMessageAt: daysAgo(1),
+    });
+  });
+
+  it("counts an author active in two communities in each of them", async () => {
+    const activity = await new MessageRepository().getActivity(["photo", "autre"], SINCE);
+
+    expect(activity.get("photo")?.activeMemberCount).toBe(2);
+    expect(activity.get("autre")?.activeMemberCount).toBe(1);
+  });
+
+  it("returns the most recent message date as a Date", async () => {
+    const photo = (await getActivity()).get("photo");
+
+    expect(photo?.lastMessageAt).toEqual(daysAgo(1));
+  });
+
+  it("keeps the last message date of a community silent for more than 30 days", async () => {
+    const ancienne = (await getActivity()).get("ancienne");
+
+    expect(ancienne).toEqual({ messageCount: 0, activeMemberCount: 0, lastMessageAt: daysAgo(40) });
+  });
+
+  it("leaves out a community without messages and the communities not requested", async () => {
+    const activity = await getActivity();
+
+    expect([...activity.keys()].sort()).toEqual(["ancienne", "photo"]);
+  });
+
+  it("counts a message posted exactly at the window start, not one a millisecond earlier", async () => {
+    const activity = await new MessageRepository().getActivity(["limite"], SINCE);
+
+    // Only Alice's message is in the window; Bob's is just outside, for messages and authors alike.
+    expect(activity.get("limite")).toEqual({
+      messageCount: 1,
+      activeMemberCount: 1,
+      lastMessageAt: SINCE,
+    });
+  });
+
+  it("returns plain numbers, not Postgres bigints", async () => {
+    const photo = (await getActivity()).get("photo");
+
+    expect(typeof photo?.messageCount).toBe("number");
+    expect(typeof photo?.activeMemberCount).toBe("number");
+  });
+});

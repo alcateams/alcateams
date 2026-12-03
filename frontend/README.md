@@ -27,3 +27,9 @@ Start the server
 ```bash
   pnpm run dev
 ```
+
+Run the tests
+
+```bash
+  pnpm test
+```

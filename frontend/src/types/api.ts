@@ -28,11 +28,27 @@ export type Community = {
   subGroups: SubGroup[]
 }
 
+/** A community's activity over the last 30 days, shown before joining it. */
+export type CommunityPreviewStats = {
+  memberCount: number
+  /** Distinct authors over the last 30 days. */
+  activeMemberCount: number
+  /** Messages over the last 30 days. */
+  messageCount: number
+  /** `null` when the community has never had a message. */
+  lastMessageAt: string | null
+}
+
+export type CommunitySearchResult = Community & {
+  stats: CommunityPreviewStats
+}
+
 export type CommunityRole = 'MODERATOR' | 'MEMBER'
 
 export type CommunityDetails = Community & {
   /** The current user's role in the community. */
   role: CommunityRole
+  memberCount: number
 }
 
 export type Message = {
