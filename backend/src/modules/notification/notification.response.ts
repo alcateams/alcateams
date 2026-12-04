@@ -6,7 +6,7 @@ export interface NotificationResponse {
   type: NotificationType;
   communityId: string;
   communityName: string;
-  role: CommunityRole;
+  role: CommunityRole | null;
   read: boolean;
   createdAt: string;
 }

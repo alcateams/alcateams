@@ -1,9 +1,10 @@
 import type { Community } from "./domain/community.entity";
-import type { CommunityWithRole } from "./database/community.repository.port";
 import type { CommunityMemberDetails, CommunityRole, SubGroupKind } from "./domain/community.types";
+import type { JoinRequestDetails } from "./domain/join-request.types";
 import type { MessageProps, MessageTag } from "./domain/message.types";
 import type { SnippetPart } from "./provider/message-search.port";
 import type { KnowledgeEntry } from "./queries/list-knowledge/list-knowledge.use-case";
+import type { MyCommunity } from "./queries/list-my-communities/list-my-communities.use-case";
 import type { CommunitySearchResult } from "./queries/search-communities/search-communities.use-case";
 import type { MessageSearchPage } from "./queries/search-messages/search-messages.use-case";
 
@@ -24,6 +25,8 @@ export interface CommunityResponse {
 
 export interface CommunityWithRoleResponse extends CommunityResponse {
   myRole: CommunityRole;
+  /** Pending join requests, only counted for the communities the caller moderates. */
+  pendingJoinRequestCount: number;
 }
 
 export interface CommunityMemberResponse {
@@ -49,6 +52,15 @@ export interface CommunityActivityStatsResponse {
 
 export interface CommunitySearchResultResponse extends CommunityResponse {
   stats: CommunityActivityStatsResponse;
+  /** Whether the caller already asked to join this (private) community and awaits a decision. */
+  hasPendingJoinRequest: boolean;
+}
+
+export interface JoinRequestResponse {
+  userId: string;
+  email: string;
+  pseudo: string;
+  requestedAt: string;
 }
 
 export interface MessageResponse {
@@ -81,10 +93,11 @@ export function toCommunityResponse(community: Community): CommunityResponse {
 }
 
 /** Maps a community the caller belongs to, exposing the role the caller holds in it. */
-export function toCommunityWithRoleResponse(entry: CommunityWithRole): CommunityWithRoleResponse {
+export function toCommunityWithRoleResponse(entry: MyCommunity): CommunityWithRoleResponse {
   return {
     ...toCommunityResponse(entry.community),
     myRole: entry.myRole,
+    pendingJoinRequestCount: entry.pendingJoinRequestCount,
   };
 }
 
@@ -110,15 +123,27 @@ export function toCommunityDetailsResponse(
 export function toCommunitySearchResultResponse({
   community,
   stats,
+  hasPendingJoinRequest,
 }: CommunitySearchResult): CommunitySearchResultResponse {
   return {
     ...toCommunityResponse(community),
+    hasPendingJoinRequest,
     stats: {
       memberCount: stats.memberCount,
       activeMemberCount: stats.activeMemberCount,
       messageCount: stats.messageCount,
       lastMessageAt: stats.lastMessageAt?.toISOString() ?? null,
     },
+  };
+}
+
+/** Maps a pending join request to the shape exposed to moderators over the HTTP API. */
+export function toJoinRequestResponse(request: JoinRequestDetails): JoinRequestResponse {
+  return {
+    userId: request.userId,
+    email: request.email,
+    pseudo: request.pseudo,
+    requestedAt: request.requestedAt.toISOString(),
   };
 }
 

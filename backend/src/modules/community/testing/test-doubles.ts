@@ -3,6 +3,7 @@ import type { AdminSessionPort } from "../../auth/admin-session.port";
 import { Community } from "../domain/community.entity";
 import type { MessageProps } from "../domain/message.types";
 import type { CommunityRepositoryPort } from "../database/community.repository.port";
+import type { JoinRequestRepositoryPort } from "../database/join-request.repository.port";
 import type { MessageRepositoryPort } from "../database/message.repository.port";
 import type { CommunityProviderPort } from "../provider/community-provider.port";
 import type { MessageIndexerPort } from "../provider/message-indexer.port";
@@ -42,6 +43,19 @@ export const makeCommunityRepository = () =>
     changeRoleAndNotify: vi.fn<CommunityRepositoryPort["changeRoleAndNotify"]>(async () => {}),
     addSubGroup: vi.fn<CommunityRepositoryPort["addSubGroup"]>(),
   }) satisfies CommunityRepositoryPort;
+
+export const makeJoinRequestRepository = () =>
+  ({
+    createAndNotifyModerators: vi.fn<JoinRequestRepositoryPort["createAndNotifyModerators"]>(
+      async () => {},
+    ),
+    listPending: vi.fn<JoinRequestRepositoryPort["listPending"]>(async () => []),
+    findPendingCommunityIds: vi.fn<JoinRequestRepositoryPort["findPendingCommunityIds"]>(
+      async () => new Set(),
+    ),
+    countPending: vi.fn<JoinRequestRepositoryPort["countPending"]>(async () => new Map()),
+    decideAndNotify: vi.fn<JoinRequestRepositoryPort["decideAndNotify"]>(async () => {}),
+  }) satisfies JoinRequestRepositoryPort;
 
 export const makeMessage = (overrides: Partial<MessageProps> = {}): MessageProps => ({
   id: "message-1",

@@ -9,6 +9,7 @@ import {
   MessagesSquare,
   Users,
 } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -116,6 +117,19 @@ export function CommunitiesList() {
                   onClick={() => setManaged(community)}
                 >
                   <Users className='size-4' /> Gérer les membres
+                  {community.pendingJoinRequestCount > 0 && (
+                    <Badge
+                      variant='destructive'
+                      className='ms-1 rounded-full px-1.5'
+                      title="Demandes d'accès en attente"
+                    >
+                      {community.pendingJoinRequestCount}
+                      <span className='sr-only'>
+                        {' '}
+                        demande(s) d'accès en attente
+                      </span>
+                    </Badge>
+                  )}
                 </Button>
               )}
             </CardContent>
@@ -128,6 +142,7 @@ export function CommunitiesList() {
           communityId={managed.id}
           communityName={managed.name}
           canManage={managed.myRole === 'MODERATOR'}
+          isPrivate={managed.isPrivate}
           open={managed !== null}
           onOpenChange={(open) => {
             if (!open) setManaged(null)
