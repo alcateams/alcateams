@@ -17,6 +17,7 @@ export interface CommunityResponse {
 }
 
 export interface CommunityDetailsResponse extends CommunityResponse {
+  subGroups: (SubGroupResponse & { joined: boolean })[];
   /** The caller's role in the community. */
   role: CommunityRole;
 }
@@ -45,8 +46,16 @@ export function toCommunityResponse(community: Community): CommunityResponse {
 export function toCommunityDetailsResponse(
   community: Community,
   role: CommunityRole,
+  joinedSubGroupIds: string[],
 ): CommunityDetailsResponse {
-  return { ...toCommunityResponse(community), role };
+  return {
+    ...toCommunityResponse(community),
+    subGroups: community.subGroups.map((subGroup) => ({
+      ...toSubGroupResponse(subGroup),
+      joined: joinedSubGroupIds.includes(subGroup.id),
+    })),
+    role,
+  };
 }
 
 export function toMessageResponse(message: MessageProps): MessageResponse {

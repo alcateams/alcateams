@@ -23,8 +23,20 @@ export class GetCommunityUseCase {
     private readonly bubbleMembership: Pick<BubbleMembershipSync, "addMembers">,
   ) {}
 
-  /** Opens a community for one of its members, with its channels. */
-  async execute(input: GetCommunityInput): Promise<CommunityAccess> {
+  /** Opens a community for one of its members, with its channels and the ones they joined. */
+  async execute(
+    input: GetCommunityInput,
+  ): Promise<CommunityAccess & { joinedSubGroupIds: string[] }> {
+    const access = await this.openWithGeneral(input);
+    // Read after the lazy General creation so the caller's General counts as joined.
+    const joinedSubGroupIds = await this.communityRepository.listJoinedSubGroupIds(
+      input.communityId,
+      input.userId,
+    );
+    return { ...access, joinedSubGroupIds };
+  }
+
+  private async openWithGeneral(input: GetCommunityInput): Promise<CommunityAccess> {
     const access = await loadCommunityForMember(
       this.communityRepository,
       input.communityId,
