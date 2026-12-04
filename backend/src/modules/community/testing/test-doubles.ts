@@ -33,6 +33,9 @@ export const makeCommunityRepository = () =>
     findMemberRole: vi.fn<CommunityRepositoryPort["findMemberRole"]>(async () => "MEMBER"),
     listMemberIds: vi.fn<CommunityRepositoryPort["listMemberIds"]>(async () => []),
     addSubGroup: vi.fn<CommunityRepositoryPort["addSubGroup"]>(),
+    addSubGroupMember: vi.fn<CommunityRepositoryPort["addSubGroupMember"]>(async () => {}),
+    isSubGroupMember: vi.fn<CommunityRepositoryPort["isSubGroupMember"]>(async () => true),
+    listJoinedSubGroupIds: vi.fn<CommunityRepositoryPort["listJoinedSubGroupIds"]>(async () => []),
   }) satisfies CommunityRepositoryPort;
 
 export const makeMessage = (overrides: Partial<MessageProps> = {}): MessageProps => ({

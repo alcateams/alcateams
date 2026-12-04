@@ -3,6 +3,7 @@ import { database } from "../../../lib/database";
 import type { Community } from "../domain/community.entity";
 import {
   AlreadyMemberError,
+  AlreadySubGroupMemberError,
   CommunityNameAlreadyTakenError,
   CommunityNotFoundError,
   GeneralChannelAlreadyExistsError,
@@ -25,9 +26,16 @@ export class CommunityRepository implements CommunityRepositoryPort {
     try {
       // A single nested create is wrapped in an implicit transaction by Prisma, so the
       // community, its sub-groups and the creator's moderator membership are written atomically.
+      const data = toPersistence(community);
       const record = await database.community.create({
         data: {
-          ...toPersistence(community),
+          ...data,
+          subGroups: {
+            create: data.subGroups.create.map((subGroup) => ({
+              ...subGroup,
+              members: { create: { userId: creatorId } },
+            })),
+          },
           members: { create: { userId: creatorId, role: "MODERATOR" } },
         },
         include: INCLUDE_SUB_GROUPS,
@@ -80,8 +88,13 @@ export class CommunityRepository implements CommunityRepositoryPort {
 
   async addMember(communityId: string, userId: string): Promise<void> {
     try {
-      await database.communityMember.create({
-        data: { communityId, userId, role: "MEMBER" },
+      await database.$transaction(async (tx) => {
+        await tx.communityMember.create({ data: { communityId, userId, role: "MEMBER" } });
+        const general = await tx.subGroup.findFirst({
+          where: { communityId, kind: "GENERAL" },
+          select: { id: true },
+        });
+        if (general) await tx.subGroupMember.create({ data: { subGroupId: general.id, userId } });
       });
     } catch (error) {
       throw this.translatePersistenceError(error);
@@ -106,10 +119,24 @@ export class CommunityRepository implements CommunityRepositoryPort {
 
   async addSubGroup(communityId: string, subGroup: CreateSubGroupProps): Promise<Community> {
     try {
-      const record = await database.community.update({
-        where: { id: communityId },
-        data: { subGroups: { create: subGroup } },
-        include: INCLUDE_SUB_GROUPS,
+      // The general channel starts with every current member; thematic ones start empty.
+      const record = await database.$transaction(async (tx) => {
+        const members =
+          subGroup.kind === "GENERAL"
+            ? await tx.communityMember.findMany({ where: { communityId }, select: { userId: true } })
+            : [];
+        return tx.community.update({
+          where: { id: communityId },
+          data: {
+            subGroups: {
+              create: {
+                ...subGroup,
+                ...(members.length > 0 && { members: { create: members } }),
+              },
+            },
+          },
+          include: INCLUDE_SUB_GROUPS,
+        });
       });
       return toEntity(record);
     } catch (error) {
@@ -126,6 +153,30 @@ export class CommunityRepository implements CommunityRepositoryPort {
     }
   }
 
+  async addSubGroupMember(subGroupId: string, userId: string): Promise<void> {
+    try {
+      await database.subGroupMember.create({ data: { subGroupId, userId } });
+    } catch (error) {
+      throw this.translatePersistenceError(error);
+    }
+  }
+
+  async isSubGroupMember(subGroupId: string, userId: string): Promise<boolean> {
+    const row = await database.subGroupMember.findUnique({
+      where: { subGroupId_userId: { subGroupId, userId } },
+      select: { userId: true },
+    });
+    return row !== null;
+  }
+
+  async listJoinedSubGroupIds(communityId: string, userId: string): Promise<string[]> {
+    const rows = await database.subGroupMember.findMany({
+      where: { userId, subGroup: { communityId } },
+      select: { subGroupId: true },
+    });
+    return rows.map((row) => row.subGroupId);
+  }
+
   /**
    * Translates a unique-constraint violation into the matching domain error, closing the race
    * window left open by the pre-checks in the use cases: the database constraint is the source
@@ -139,6 +190,7 @@ export class CommunityRepository implements CommunityRepositoryPort {
 
     if (error.code === UNIQUE_CONSTRAINT_VIOLATION) {
       if (this.isCommunityNameViolation(error)) return new CommunityNameAlreadyTakenError();
+      if (this.isSubGroupMembershipViolation(error)) return new AlreadySubGroupMemberError();
       if (this.isMembershipViolation(error)) return new AlreadyMemberError();
     }
     return error;
@@ -154,6 +206,13 @@ export class CommunityRepository implements CommunityRepositoryPort {
     const target = error.meta?.target;
     if (typeof target === "string") return target.startsWith("CommunityMember");
     return error.meta?.modelName === "CommunityMember";
+  }
+
+  /** Primary key of `SubGroupMember`, matched by constraint name or by model (column targets). */
+  private isSubGroupMembershipViolation(error: Prisma.PrismaClientKnownRequestError): boolean {
+    const target = error.meta?.target;
+    if (typeof target === "string") return target.startsWith("SubGroupMember");
+    return error.meta?.modelName === "SubGroupMember";
   }
 
   /**

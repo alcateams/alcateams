@@ -40,3 +40,17 @@ export class GeneralChannelAlreadyExistsError extends Error {
     this.name = "GeneralChannelAlreadyExistsError";
   }
 }
+
+export class AlreadySubGroupMemberError extends Error {
+  constructor() {
+    super("Vous avez déjà rejoint ce sous-groupe");
+    this.name = "AlreadySubGroupMemberError";
+  }
+}
+
+export class NotSubGroupMemberError extends Error {
+  constructor() {
+    super("Vous devez rejoindre ce sous-groupe");
+    this.name = "NotSubGroupMemberError";
+  }
+}
