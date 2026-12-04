@@ -54,8 +54,16 @@ describe("MeilisearchMessageIndexer", () => {
         text: "Bonjour",
         tags: ["ouverture"],
         createdAt: Date.parse("2026-10-01T00:00:00Z"),
+        pinnedAt: null,
       },
     ]);
+  });
+
+  it("sends the pin date as a timestamp", async () => {
+    const fetchMock = stubFetch();
+    await new MeilisearchMessageIndexer(CONFIG).index([{ ...message, pinnedAt: new Date(5) }]);
+    const [, init] = fetchMock.mock.calls[1]!;
+    expect(JSON.parse(String(init?.body))[0]).toMatchObject({ pinnedAt: 5 });
   });
 
   it("reports Meilisearch's error message and retries the settings next time", async () => {

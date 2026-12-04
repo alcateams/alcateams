@@ -24,6 +24,8 @@ export interface MessageDocument {
   text: string;
   tags: string[];
   createdAt: number;
+  /** Unix timestamp in milliseconds, `null` when not pinned. */
+  pinnedAt: number | null;
 }
 
 export function toMessageDocument(message: IndexedMessage): MessageDocument {
@@ -36,6 +38,7 @@ export function toMessageDocument(message: IndexedMessage): MessageDocument {
     text: message.text,
     tags: message.tags.map((tag) => tag.name),
     createdAt: message.createdAt.getTime(),
+    pinnedAt: message.pinnedAt?.getTime() ?? null,
   };
 }
 

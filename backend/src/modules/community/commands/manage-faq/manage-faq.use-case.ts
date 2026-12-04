@@ -3,6 +3,7 @@ import type { FaqRepositoryPort } from "../../database/faq.repository.port";
 import { FaqEntryNotFoundError, NotCommunityModeratorError } from "../../domain/community.errors";
 import type { CommunityRole } from "../../domain/community.types";
 import type { FaqContent, FaqEntryProps } from "../../domain/faq.types";
+import type { FaqIndexerPort } from "../../provider/faq-indexer.port";
 import { loadCommunityForMember } from "../../services/community-access";
 
 const FAQ_EDITORS: CommunityRole[] = ["MODERATOR", "COMODERATOR"];
@@ -17,11 +18,14 @@ export class ManageFaqUseCase {
   constructor(
     private readonly communityRepository: CommunityRepositoryPort,
     private readonly faqRepository: FaqRepositoryPort,
+    private readonly faqIndexer: FaqIndexerPort,
   ) {}
 
   async create(input: FaqInput & FaqContent): Promise<FaqEntryProps> {
     const communityId = await this.authorize(input);
-    return this.faqRepository.create(communityId, pick(input), "USER");
+    const entry = await this.faqRepository.create(communityId, pick(input), "USER");
+    this.reindex(entry);
+    return entry;
   }
 
   /** A moderator's edit makes the entry theirs (`USER`), even if a model wrote it. */
@@ -29,6 +33,7 @@ export class ManageFaqUseCase {
     const communityId = await this.authorize(input);
     const entry = await this.faqRepository.update(communityId, input.entryId, pick(input), "USER");
     if (!entry) throw new FaqEntryNotFoundError();
+    this.reindex(entry);
     return entry;
   }
 
@@ -37,6 +42,16 @@ export class ManageFaqUseCase {
     if (!(await this.faqRepository.delete(communityId, input.entryId))) {
       throw new FaqEntryNotFoundError();
     }
+    this.faqIndexer.remove(input.entryId).catch((error: unknown) => {
+      console.error(`[manage-faq] suppression de l'entrée ${input.entryId} de l'index impossible :`, error);
+    });
+  }
+
+  /** The index is refreshed in the background: a search engine outage must not block the FAQ. */
+  private reindex(entry: FaqEntryProps): void {
+    this.faqIndexer.index([entry]).catch((error: unknown) => {
+      console.error(`[manage-faq] indexation de l'entrée ${entry.id} impossible :`, error);
+    });
   }
 
   private async authorize({ communityId, userId }: FaqInput): Promise<string> {

@@ -226,9 +226,18 @@ export interface MessageSearchResultResponse {
   community: { id: string; name: string };
   subGroup: { id: string; name: string };
   createdAt: string;
+  pinned: boolean;
+}
+
+export interface FaqSearchResultResponse {
+  id: string;
+  community: { id: string; name: string };
+  question: SnippetPart[];
+  answer: SnippetPart[];
 }
 
 export interface MessageSearchPageResponse {
+  faq: FaqSearchResultResponse[];
   results: MessageSearchResultResponse[];
   total: number;
   nextOffset: number | null;
@@ -236,6 +245,12 @@ export interface MessageSearchPageResponse {
 
 export function toMessageSearchPageResponse(page: MessageSearchPage): MessageSearchPageResponse {
   return {
+    faq: page.faq.map((entry) => ({
+      id: entry.id,
+      community: { id: entry.communityId, name: entry.communityName },
+      question: entry.question,
+      answer: entry.answer,
+    })),
     results: page.results.map((result) => ({
       id: result.id,
       snippet: result.snippet,
@@ -243,6 +258,7 @@ export function toMessageSearchPageResponse(page: MessageSearchPage): MessageSea
       community: { id: result.communityId, name: result.communityName },
       subGroup: { id: result.subGroupId, name: result.subGroupName },
       createdAt: result.createdAt.toISOString(),
+      pinned: result.pinned,
     })),
     total: page.total,
     nextOffset: page.nextOffset,
