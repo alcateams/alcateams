@@ -6,6 +6,7 @@ import {
   CommunityNameAlreadyTakenError,
   CommunityNotFoundError,
   GeneralChannelAlreadyExistsError,
+  NotCommunityMemberError,
 } from "../domain/community.errors";
 import type {
   CommunityMemberDetails,
@@ -17,6 +18,7 @@ import type { CommunityRepositoryPort, CommunityWithRole } from "./community.rep
 
 const UNIQUE_CONSTRAINT_VIOLATION = "P2002";
 const FOREIGN_KEY_VIOLATION = "P2003";
+const RECORD_NOT_FOUND = "P2025";
 const COMMUNITY_NAME_CONSTRAINT = "Community_name_key";
 
 // The general channel first (enum declaration order), then sub-groups in creation order.
@@ -183,6 +185,32 @@ export class CommunityRepository implements CommunityRepositoryPort {
         throw new GeneralChannelAlreadyExistsError();
       }
       throw this.translatePersistenceError(error);
+    }
+  }
+
+  async countMembers(communityIds: string[]): Promise<Map<string, number>> {
+    const groups = await database.communityMember.groupBy({
+      by: ["communityId"],
+      where: { communityId: { in: communityIds } },
+      _count: { _all: true },
+    });
+    return new Map(groups.map((group) => [group.communityId, group._count._all]));
+  }
+
+  async removeMember(communityId: string, userId: string): Promise<void> {
+    try {
+      await database.communityMember.delete({
+        where: { communityId_userId: { communityId, userId } },
+      });
+    } catch (error) {
+      // The membership was already removed (e.g. the user left twice at the same time).
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === RECORD_NOT_FOUND
+      ) {
+        throw new NotCommunityMemberError();
+      }
+      throw error;
     }
   }
 

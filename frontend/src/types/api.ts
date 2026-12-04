@@ -50,9 +50,25 @@ export type Notification = {
   createdAt: string
 }
 
+/** A community's activity over the last 30 days, shown before joining it. */
+export type CommunityPreviewStats = {
+  memberCount: number
+  /** Distinct authors over the last 30 days. */
+  activeMemberCount: number
+  /** Messages over the last 30 days. */
+  messageCount: number
+  /** `null` when the community has never had a message. */
+  lastMessageAt: string | null
+}
+
+export type CommunitySearchResult = Community & {
+  stats: CommunityPreviewStats
+}
+
 export type CommunityDetails = Community & {
   /** The current user's role in the community. */
   role: CommunityRole
+  memberCount: number
 }
 
 export type Message = {
@@ -67,4 +83,26 @@ export type MessagePage = {
   messages: Message[]
   /** Pass as `before` to load older messages, `null` once the history is exhausted. */
   nextCursor: string | null
+}
+
+export type MessageSearchSort = 'relevance' | 'recent'
+
+/** A run of a search excerpt, highlighted when it matches the query. */
+export type SnippetPart = { text: string; highlighted: boolean }
+
+export type MessageSearchResult = {
+  id: string
+  snippet: SnippetPart[]
+  author: { id: string; pseudo: string }
+  community: { id: string; name: string }
+  subGroup: { id: string; name: string }
+  createdAt: string
+}
+
+export type MessageSearchPage = {
+  results: MessageSearchResult[]
+  /** Estimated by the search engine. */
+  total: number
+  /** Pass as `offset` to load more results, `null` on the last page. */
+  nextOffset: number | null
 }

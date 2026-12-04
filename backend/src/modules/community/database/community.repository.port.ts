@@ -30,6 +30,10 @@ export interface CommunityRepositoryPort {
   listMembers(communityId: string): Promise<CommunityMemberDetails[]>;
   /** Counts how many members hold the `MODERATOR` role in the community. */
   countModerators(communityId: string): Promise<number>;
+  /** Member count of each given community; a community without members is absent from the map. */
+  countMembers(communityIds: string[]): Promise<Map<string, number>>;
+  /** Removes the user from the community. Throws `NotCommunityMemberError` if not a member. */
+  removeMember(communityId: string, userId: string): Promise<void>;
   /**
    * Atomically updates the member's role and creates the matching `ROLE_CHANGED` notification,
    * so a member is never left without the notification for a role change that did happen.

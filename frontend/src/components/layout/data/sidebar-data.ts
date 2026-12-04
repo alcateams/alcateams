@@ -12,12 +12,14 @@ import {
   Wrench,
   UserCog,
   UserX,
+  Users,
   Users2,
   MessagesSquare,
   ShieldCheck,
   AudioWaveform,
   Command,
   GalleryVerticalEnd,
+  Search,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -55,9 +57,19 @@ export const sidebarData: SidebarData = {
           icon: MessagesSquare,
         },
         {
+          title: 'Users',
+          url: '/users',
+          icon: Users,
+        },
+        {
           title: 'Communautés',
           url: '/communities',
           icon: Users2,
+        },
+        {
+          title: 'Recherche',
+          url: '/search',
+          icon: Search,
         },
         /*
         {
@@ -74,24 +86,6 @@ export const sidebarData: SidebarData = {
          title: 'Apps',
          url: '/apps',
          icon: Package,
-        },
-        {
-          title: 'Secured by Clerk',
-          icon: ClerkLogo,
-          items: [
-            {
-              title: 'Sign In',
-              url: '/clerk/sign-in',
-            },
-            {
-              title: 'Sign Up',
-              url: '/clerk/sign-up',
-            },
-            {
-              title: 'User Management',
-              url: '/clerk/user-management',
-            },
-          ],
         },*/
       ],
     },

@@ -1,16 +1,18 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Folder, Hash, MessagesSquare, Users } from 'lucide-react'
 import { type Community } from '@/types/api'
+import { Folder, Hash, LogOut, MessagesSquare, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
 import { useMyCommunities } from '../api/get-my-communities'
+import { CommunityLeaveDialog } from './community-leave-dialog'
 import { CommunityMembersSheet } from './community-members-sheet'
 
 // A community's moderators (MODERATOR, COMODERATOR) may see its member list.
@@ -21,6 +23,7 @@ function canSeeMembers(community: Community): boolean {
 export function CommunitiesList() {
   const { data: communities, isLoading, isError } = useMyCommunities()
   const [managed, setManaged] = useState<Community | null>(null)
+  const [leaving, setLeaving] = useState<Community | null>(null)
 
   if (isLoading) {
     return <p className='text-muted-foreground'>Chargement des communautés…</p>
@@ -58,6 +61,16 @@ export function CommunitiesList() {
                 </Link>
               </CardTitle>
               <CardDescription>{community.description}</CardDescription>
+              <CardAction>
+                <Button
+                  variant='ghost'
+                  size='sm'
+                  className='text-muted-foreground hover:text-destructive'
+                  onClick={() => setLeaving(community)}
+                >
+                  <LogOut /> Quitter
+                </Button>
+              </CardAction>
             </CardHeader>
             <CardContent className='flex flex-col gap-4'>
               {/* Arborescence: the community's sub-groups shown as child nodes. */}
@@ -109,6 +122,13 @@ export function CommunitiesList() {
           }}
         />
       )}
+
+      <CommunityLeaveDialog
+        community={leaving}
+        onOpenChange={(open) => {
+          if (!open) setLeaving(null)
+        }}
+      />
     </>
   )
 }

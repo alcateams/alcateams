@@ -49,7 +49,9 @@ export class CannotEditOwnRoleError extends Error {
 
 export class LastModeratorError extends Error {
   constructor() {
-    super("Impossible de retirer le dernier modérateur de la communauté");
+    super(
+      "Vous êtes le seul modérateur de cette communauté : nommez un autre modérateur avant de rétrograder ou de quitter",
+    );
     this.name = "LastModeratorError";
   }
 }

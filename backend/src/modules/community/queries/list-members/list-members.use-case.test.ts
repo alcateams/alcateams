@@ -36,6 +36,8 @@ const makeRepository = (options: {
     listMemberIds: vi.fn(async () => []),
     listMembers: vi.fn(async () => members),
     countModerators: vi.fn(async () => 1),
+    countMembers: vi.fn(async () => new Map()),
+    removeMember: vi.fn(),
     changeRoleAndNotify: vi.fn(),
     addSubGroup: vi.fn(),
   }) satisfies CommunityRepositoryPort;
