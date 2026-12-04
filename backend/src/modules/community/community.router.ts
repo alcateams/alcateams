@@ -3,6 +3,11 @@ import { RainbowIdentityProvider } from "../auth/rainbow-identity-provider.adapt
 import { requireAuth } from "../auth/require-auth.middleware";
 import { changeMemberRoleHandler } from "./commands/change-member-role/change-member-role.http.controller";
 import { createCommunityHandler } from "./commands/create-community/create-community.http.controller";
+import {
+  createFaqEntryHandler,
+  deleteFaqEntryHandler,
+  updateFaqEntryHandler,
+} from "./commands/manage-faq/manage-faq.http.controller";
 import { decideJoinRequestHandler } from "./commands/decide-join-request/decide-join-request.http.controller";
 import { joinCommunityHandler } from "./commands/join-community/join-community.http.controller";
 import { joinSubGroupHandler } from "./commands/join-subgroup/join-subgroup.http.controller";
@@ -13,6 +18,7 @@ import {
 } from "./commands/pin-message/pin-message.http.controller";
 import { requestToJoinHandler } from "./commands/request-to-join/request-to-join.http.controller";
 import { sendMessageHandler } from "./commands/send-message/send-message.http.controller";
+import { listFaqHandler } from "./queries/list-faq/list-faq.http.controller";
 import { listKnowledgeHandler } from "./queries/list-knowledge/list-knowledge.http.controller";
 import { getCommunityHandler } from "./queries/get-community/get-community.http.controller";
 import { listJoinRequestsHandler } from "./queries/list-join-requests/list-join-requests.http.controller";
@@ -72,6 +78,10 @@ communityRouter.delete(
   unpinMessageHandler,
 );
 communityRouter.get("/:id/knowledge", requireAuth(identityProvider), listKnowledgeHandler);
+communityRouter.get("/:id/faq", requireAuth(identityProvider), listFaqHandler);
+communityRouter.post("/:id/faq", requireAuth(identityProvider), createFaqEntryHandler);
+communityRouter.put("/:id/faq/:entryId", requireAuth(identityProvider), updateFaqEntryHandler);
+communityRouter.delete("/:id/faq/:entryId", requireAuth(identityProvider), deleteFaqEntryHandler);
 
 /** Message search across the caller's communities, mounted at `/api/search`. */
 export const searchRouter = Router();

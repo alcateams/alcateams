@@ -1,4 +1,5 @@
 import type { Community } from "./domain/community.entity";
+import type { FaqEntryProps } from "./domain/faq.types";
 import type {
   CommunityMemberDetails,
   CommunityRole,
@@ -6,7 +7,7 @@ import type {
   SubGroupProps,
 } from "./domain/community.types";
 import type { JoinRequestDetails } from "./domain/join-request.types";
-import type { MessageProps, MessageTag } from "./domain/message.types";
+import type { MessageProps, MessageTag, TagSource } from "./domain/message.types";
 import type { SnippetPart } from "./provider/message-search.port";
 import type { KnowledgeEntry } from "./queries/list-knowledge/list-knowledge.use-case";
 import type { MyCommunity } from "./queries/list-my-communities/list-my-communities.use-case";
@@ -176,6 +177,26 @@ export function toKnowledgeEntryResponse(entry: KnowledgeEntry): KnowledgeEntryR
   return {
     ...toMessageResponse(entry),
     subGroup: { id: entry.subGroupId, name: entry.subGroupName },
+  };
+}
+
+export interface FaqEntryResponse {
+  id: string;
+  question: string;
+  answer: string;
+  source: TagSource;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function toFaqEntryResponse(entry: FaqEntryProps): FaqEntryResponse {
+  return {
+    id: entry.id,
+    question: entry.question,
+    answer: entry.answer,
+    source: entry.source,
+    createdAt: entry.createdAt.toISOString(),
+    updatedAt: entry.updatedAt.toISOString(),
   };
 }
 

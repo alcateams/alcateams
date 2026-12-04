@@ -1,6 +1,6 @@
 import { AxiosError } from 'axios'
 import { Link, getRouteApi } from '@tanstack/react-router'
-import { ArrowLeft, BookOpen, MessagesSquare, Users } from 'lucide-react'
+import { ArrowLeft, CircleHelp, MessagesSquare, Pin, Users } from 'lucide-react'
 import { formatCount, pluralize } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -14,6 +14,7 @@ import { useCommunity } from '../api/get-community'
 import { ChannelList, ChannelSelect } from './components/channel-list'
 import { ChannelThread } from './components/channel-thread'
 import { CommunitySearchForm } from './components/community-search-form'
+import { Faq } from './components/faq'
 import { KnowledgeBase } from './components/knowledge-base'
 
 const route = getRouteApi('/_authenticated/communities/$communityId')
@@ -94,7 +95,10 @@ export function CommunityPage() {
               navigate({
                 search: {
                   channel: channelId,
-                  tab: value === 'knowledge' ? 'knowledge' : undefined,
+                  tab:
+                    value === 'faq' || value === 'knowledge'
+                      ? value
+                      : undefined,
                 },
                 replace: true,
               })
@@ -105,8 +109,11 @@ export function CommunityPage() {
               <TabsTrigger value='channels'>
                 <MessagesSquare /> Canaux
               </TabsTrigger>
+              <TabsTrigger value='faq'>
+                <CircleHelp /> FAQ
+              </TabsTrigger>
               <TabsTrigger value='knowledge'>
-                <BookOpen /> Base de connaissance
+                <Pin /> Messages épinglés
               </TabsTrigger>
             </TabsList>
 
@@ -132,6 +139,14 @@ export function CommunityPage() {
                 key={channel.id}
                 communityId={community.id}
                 channel={channel}
+              />
+            </TabsContent>
+
+            <TabsContent value='faq' className='flex min-h-0 flex-col'>
+              <Faq
+                communityId={community.id}
+                canEdit={community.role !== 'MEMBER'}
+                className='min-h-0 flex-1'
               />
             </TabsContent>
 

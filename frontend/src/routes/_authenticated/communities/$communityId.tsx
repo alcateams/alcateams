@@ -6,7 +6,7 @@ const communitySearchSchema = z.object({
   // Selected channel (sub-group id); defaults to the general channel.
   channel: z.string().optional().catch(undefined),
   // Open tab; defaults to the channels.
-  tab: z.enum(['knowledge']).optional().catch(undefined),
+  tab: z.enum(['faq', 'knowledge']).optional().catch(undefined),
 })
 
 export const Route = createFileRoute(

@@ -1,8 +1,10 @@
 import { vi } from "vitest";
 import type { AdminSessionPort } from "../../auth/admin-session.port";
 import { Community } from "../domain/community.entity";
+import type { FaqEntryProps } from "../domain/faq.types";
 import type { MessageProps } from "../domain/message.types";
 import type { CommunityRepositoryPort } from "../database/community.repository.port";
+import type { FaqRepositoryPort } from "../database/faq.repository.port";
 import type { JoinRequestRepositoryPort } from "../database/join-request.repository.port";
 import type { MessageRepositoryPort } from "../database/message.repository.port";
 import type { CommunityProviderPort } from "../provider/community-provider.port";
@@ -87,6 +89,29 @@ export const makeMessageRepository = () =>
     replaceTags: vi.fn<MessageRepositoryPort["replaceTags"]>(async () => {}),
     listPinned: vi.fn<MessageRepositoryPort["listPinned"]>(async () => []),
   }) satisfies MessageRepositoryPort;
+
+export const makeFaqEntry = (overrides: Partial<FaqEntryProps> = {}): FaqEntryProps => ({
+  id: "faq-1",
+  communityId: "community-1",
+  question: "Comment roque-t-on ?",
+  answer: "Le roi se déplace de deux cases vers la tour.",
+  source: "USER",
+  createdAt: new Date("2026-10-23T10:00:00Z"),
+  updatedAt: new Date("2026-10-23T10:00:00Z"),
+  ...overrides,
+});
+
+export const makeFaqRepository = () =>
+  ({
+    list: vi.fn<FaqRepositoryPort["list"]>(async () => []),
+    create: vi.fn<FaqRepositoryPort["create"]>(async (communityId, content, source) =>
+      makeFaqEntry({ communityId, ...content, source }),
+    ),
+    update: vi.fn<FaqRepositoryPort["update"]>(async (communityId, id, content, source) =>
+      makeFaqEntry({ id, communityId, ...content, source }),
+    ),
+    delete: vi.fn<FaqRepositoryPort["delete"]>(async () => true),
+  }) satisfies FaqRepositoryPort;
 
 export const makeMessagingProvider = () =>
   ({

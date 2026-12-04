@@ -48,14 +48,14 @@ export function KnowledgeBase({
   if (isLoading) {
     return (
       <p className={cn('text-sm text-muted-foreground', className)}>
-        Chargement de la base de connaissance…
+        Chargement des messages épinglés…
       </p>
     )
   }
   if (isError) {
     return (
       <p className={cn('text-sm text-destructive', className)}>
-        Impossible de charger la base de connaissance. Réessayez plus tard.
+        Impossible de charger les messages épinglés. Réessayez plus tard.
       </p>
     )
   }
@@ -68,7 +68,7 @@ export function KnowledgeBase({
         )}
       >
         <BookOpen className='size-8 text-muted-foreground' />
-        <p className='font-medium'>La base de connaissance est vide</p>
+        <p className='font-medium'>Aucun message épinglé</p>
         <p className='max-w-sm text-sm text-muted-foreground'>
           Épinglez un message important depuis un canal (icône{' '}
           <Pin className='inline size-3.5' />) pour l'ajouter ici.
@@ -85,7 +85,7 @@ export function KnowledgeBase({
       )}
     >
       <nav
-        aria-label='Tags de la base de connaissance'
+        aria-label='Tags des messages épinglés'
         className='flex flex-none flex-wrap gap-1 sm:w-56 sm:flex-col sm:flex-nowrap sm:overflow-y-auto lg:w-64'
       >
         <h3 className='hidden px-2 pb-1 text-sm font-medium text-muted-foreground sm:block'>
@@ -114,7 +114,7 @@ export function KnowledgeBase({
           value={text}
           onChange={(event) => setText(event.target.value)}
           placeholder='Filtrer les messages épinglés…'
-          aria-label='Filtrer la base de connaissance'
+          aria-label='Filtrer les messages épinglés'
           className='flex-none'
         />
         {visible.length === 0 ? (

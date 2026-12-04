@@ -120,3 +120,10 @@ export class MessageNotFoundError extends Error {
     this.name = "MessageNotFoundError";
   }
 }
+
+export class FaqEntryNotFoundError extends Error {
+  constructor() {
+    super("Cette question de la FAQ est introuvable");
+    this.name = "FaqEntryNotFoundError";
+  }
+}
