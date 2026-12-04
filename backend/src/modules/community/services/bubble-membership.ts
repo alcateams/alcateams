@@ -57,7 +57,10 @@ export class BubbleMembershipSync {
           changes.slice(i, i + MAX_CONCURRENT_ADDITIONS).map(({ bubbleId, userId }) =>
             change(admin.token, bubbleId, userId).catch((error: unknown) => {
               console.error(
-                `[bubble-membership] ${label} de ${userId} dans la bulle ${bubbleId} impossible :`,
+                "[bubble-membership] %s de %s dans la bulle %s impossible :",
+                label,
+                userId,
+                bubbleId,
                 error,
               );
             }),
