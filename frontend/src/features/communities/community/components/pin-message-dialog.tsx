@@ -86,10 +86,10 @@ function PinMessageForm({
         onSuccess: () => {
           toast.success(
             !pinned
-              ? 'Message retiré de la base de connaissance'
+              ? 'Message désépinglé'
               : isPinned
                 ? 'Tags enregistrés'
-                : 'Message ajouté à la base de connaissance'
+                : 'Message épinglé'
           )
           onDone()
         },
@@ -115,8 +115,8 @@ function PinMessageForm({
           {isPinned ? 'Message épinglé' : 'Épingler le message'}
         </DialogTitle>
         <DialogDescription>
-          Les messages épinglés forment la base de connaissance de la
-          communauté. Ajoutez des tags pour les retrouver facilement.
+          Les messages épinglés sont regroupés dans l'onglet « Messages épinglés
+          » de la communauté. Ajoutez des tags pour les retrouver facilement.
         </DialogDescription>
       </DialogHeader>
 

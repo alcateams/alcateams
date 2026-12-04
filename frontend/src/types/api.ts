@@ -92,6 +92,16 @@ export type KnowledgeEntry = Message & {
   subGroup: { id: string; name: string }
 }
 
+/** A question/answer pair of a community's FAQ, written by its moderators (or a model). */
+export type FaqEntry = {
+  id: string
+  question: string
+  answer: string
+  source: TagSource
+  createdAt: string
+  updatedAt: string
+}
+
 export type MessagePage = {
   /** Newest first. */
   messages: Message[]

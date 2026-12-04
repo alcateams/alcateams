@@ -39,6 +39,7 @@ model Community {
   subGroups     SubGroup[]
   members       CommunityMember[]
   notifications Notification[]
+  faqEntries    FaqEntry[]
 }
 
 enum NotificationType {
@@ -121,7 +122,7 @@ model Message {
   @@index([subGroupId, createdAt])
 }
 
-// Who set a tag: a member, or (later) a model tagging messages automatically.
+// Who wrote a tag or a FAQ entry: a member, or (later) a model writing them automatically.
 enum TagSource {
   USER
   AI
@@ -138,4 +139,18 @@ model MessageTag {
 
   @@id([messageId, tag])
   @@index([tag])
+}
+
+// A question/answer pair of the community's FAQ, written by its moderators (or a model).
+model FaqEntry {
+  id          String    @id @default(uuid())
+  communityId String
+  question    String
+  answer      String
+  source      TagSource @default(USER)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+
+  @@index([communityId])
 }
