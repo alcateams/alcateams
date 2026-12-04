@@ -3,6 +3,7 @@ import type { CommunityRole } from "../../community/domain/community.types";
 export type NotificationType =
   | "ROLE_CHANGED"
   | "WARNING"
+  | "EXCLUDED"
   | "JOIN_REQUEST_RECEIVED"
   | "JOIN_REQUEST_ACCEPTED"
   | "JOIN_REQUEST_REJECTED";

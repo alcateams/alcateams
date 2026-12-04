@@ -1,7 +1,23 @@
 import { type CommunityMember } from '@/types/api'
-import { CalendarDays, MessageSquare, TriangleAlert } from 'lucide-react'
+import {
+  CalendarDays,
+  LogOut,
+  MessageSquare,
+  TriangleAlert,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { handleServerError } from '@/lib/handle-server-error'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -13,6 +29,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { useCurrentUser } from '@/features/auth/api/current-user'
+import { useExcludeMember } from '../api/exclude-member'
 import { useMemberProfile } from '../api/get-member'
 import { useWarnMember } from '../api/warn-member'
 import { ROLE_LABELS, roleBadgeVariant } from '../role-labels'
@@ -45,8 +62,11 @@ export function CommunityMemberProfileDialog({
   )
   const { data: currentUser } = useCurrentUser()
   const warnMember = useWarnMember(communityId)
+  const excludeMember = useExcludeMember(communityId)
 
   const isSelf = member?.userId === currentUser?.id
+  // A moderator cannot be excluded (protects the creator); enforced server-side too.
+  const canExclude = !isSelf && member?.role !== 'MODERATOR'
 
   const handleWarn = () => {
     if (!member) return
@@ -55,6 +75,20 @@ export function CommunityMemberProfileDialog({
       {
         onSuccess: () => {
           toast.success(`Avertissement envoyé à ${member.pseudo}`)
+        },
+        onError: handleServerError,
+      }
+    )
+  }
+
+  const handleExclude = () => {
+    if (!member) return
+    excludeMember.mutate(
+      { communityId, userId: member.userId },
+      {
+        onSuccess: () => {
+          toast.success(`${member.pseudo} a été exclu de la communauté`)
+          onOpenChange(false)
         },
         onError: handleServerError,
       }
@@ -116,10 +150,36 @@ export function CommunityMemberProfileDialog({
             >
               <TriangleAlert className='size-4' /> Mettre un avertissement
             </Button>
-            {/* US-033 will wire this up; inert for now. */}
-            <Button variant='destructive' onClick={() => undefined}>
-              Exclure de la communauté
-            </Button>
+            {canExclude && (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    variant='destructive'
+                    disabled={excludeMember.isPending}
+                  >
+                    <LogOut className='size-4' /> Exclure de la communauté
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>
+                      Exclure {member?.pseudo} ?
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                      {member?.pseudo} n'aura plus accès à la communauté ni à
+                      ses salons. Cette action est définitive (le membre peut
+                      re-rejoindre ensuite).
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Annuler</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleExclude}>
+                      Exclure
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
           </DialogFooter>
         )}
       </DialogContent>

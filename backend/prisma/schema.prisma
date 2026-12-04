@@ -51,6 +51,8 @@ enum NotificationType {
   ROLE_CHANGED
   // US-032: sent to a member when a moderator issues a warning against them.
   WARNING
+  // US-033: sent to a member when a moderator excludes them from the community.
+  EXCLUDED
   // US-027: sent to the moderators of a private community when a user asks to join it.
   JOIN_REQUEST_RECEIVED
   // US-027: sent to the requester once a moderator decided on their request.

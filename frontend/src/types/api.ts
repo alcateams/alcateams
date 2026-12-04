@@ -64,6 +64,7 @@ export type JoinRequestDecision = 'ACCEPTED' | 'REJECTED'
 export type NotificationType =
   | 'ROLE_CHANGED'
   | 'WARNING'
+  | 'EXCLUDED'
   | 'JOIN_REQUEST_RECEIVED'
   | 'JOIN_REQUEST_ACCEPTED'
   | 'JOIN_REQUEST_REJECTED'

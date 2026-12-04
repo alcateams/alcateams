@@ -49,6 +49,9 @@ export const makeCommunityRepository = () =>
     countModerators: vi.fn<CommunityRepositoryPort["countModerators"]>(async () => 1),
     countMembers: vi.fn<CommunityRepositoryPort["countMembers"]>(async () => new Map()),
     removeMember: vi.fn<CommunityRepositoryPort["removeMember"]>(async () => {}),
+    excludeMemberAndNotify: vi.fn<CommunityRepositoryPort["excludeMemberAndNotify"]>(
+      async () => {},
+    ),
     changeRoleAndNotify: vi.fn<CommunityRepositoryPort["changeRoleAndNotify"]>(async () => {}),
     addSubGroup: vi.fn<CommunityRepositoryPort["addSubGroup"]>(),
     addSubGroupMember: vi.fn<CommunityRepositoryPort["addSubGroupMember"]>(async () => {}),
