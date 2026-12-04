@@ -8,6 +8,8 @@ import type { FaqRepositoryPort } from "../database/faq.repository.port";
 import type { JoinRequestRepositoryPort } from "../database/join-request.repository.port";
 import type { MessageRepositoryPort } from "../database/message.repository.port";
 import type { CommunityProviderPort } from "../provider/community-provider.port";
+import type { FaqIndexerPort } from "../provider/faq-indexer.port";
+import type { FaqSearchPort } from "../provider/faq-search.port";
 import type { MessageIndexerPort } from "../provider/message-indexer.port";
 import type { MessageSearchPort } from "../provider/message-search.port";
 import type { MessagingProviderPort } from "../provider/messaging-provider.port";
@@ -153,3 +155,14 @@ export const makeCommunity = ({
     createdAt: AT,
     updatedAt: AT,
   });
+
+export const makeFaqIndexer = () =>
+  ({
+    index: vi.fn<FaqIndexerPort["index"]>(async () => {}),
+    remove: vi.fn<FaqIndexerPort["remove"]>(async () => {}),
+  }) satisfies FaqIndexerPort;
+
+export const makeFaqSearch = () =>
+  ({
+    search: vi.fn<FaqSearchPort["search"]>(async () => []),
+  }) satisfies FaqSearchPort;

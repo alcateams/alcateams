@@ -51,6 +51,7 @@ describe("MeilisearchMessageSearch", () => {
             authorPseudo: "alice",
             text: "Le roi",
             createdAt: Date.parse("2026-10-23T10:00:00Z"),
+            pinnedAt: 5,
             _formatted: { text: "Le roi" },
           },
         ],
@@ -81,6 +82,7 @@ describe("MeilisearchMessageSearch", () => {
           authorId: "u1",
           authorPseudo: "alice",
           createdAt: new Date("2026-10-23T10:00:00Z"),
+          pinned: true,
           snippet: [
             { text: "Le ", highlighted: false },
             { text: "roi", highlighted: true },

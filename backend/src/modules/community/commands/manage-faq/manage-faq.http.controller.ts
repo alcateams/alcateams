@@ -8,10 +8,15 @@ import {
   NotCommunityMemberError,
   NotCommunityModeratorError,
 } from "../../domain/community.errors";
+import { createFaqIndexer } from "../../provider/search-engine";
 import { faqEntryDto } from "./manage-faq.request.dto";
 import { ManageFaqUseCase } from "./manage-faq.use-case";
 
-const manageFaqUseCase = new ManageFaqUseCase(new CommunityRepository(), new FaqRepository());
+const manageFaqUseCase = new ManageFaqUseCase(
+  new CommunityRepository(),
+  new FaqRepository(),
+  createFaqIndexer(),
+);
 
 const handle =
   (action: (req: Request, userId: string, res: Response) => Promise<void>) =>

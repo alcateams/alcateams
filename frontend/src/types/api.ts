@@ -145,9 +145,20 @@ export type MessageSearchResult = {
   community: { id: string; name: string }
   subGroup: { id: string; name: string }
   createdAt: string
+  /** Part of the community's knowledge base. */
+  pinned: boolean
+}
+
+export type FaqSearchResult = {
+  id: string
+  community: { id: string; name: string }
+  question: SnippetPart[]
+  answer: SnippetPart[]
 }
 
 export type MessageSearchPage = {
+  /** Best FAQ matches, only on the first page. */
+  faq: FaqSearchResult[]
   results: MessageSearchResult[]
   /** Estimated by the search engine. */
   total: number

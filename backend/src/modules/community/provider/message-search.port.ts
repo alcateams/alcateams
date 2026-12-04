@@ -11,6 +11,8 @@ export interface MessageSearchHit {
   authorId: string;
   authorPseudo: string;
   createdAt: Date;
+  /** Part of the community's knowledge base. */
+  pinned: boolean;
   /** Excerpt of the message around the matches. */
   snippet: SnippetPart[];
 }
