@@ -28,9 +28,13 @@ export type Community = {
   subGroups: SubGroup[]
 }
 
+/** A sub-group as seen by the current user; `joined` is always true for `GENERAL`. */
+export type SubGroupDetails = SubGroup & { joined: boolean }
+
 export type CommunityRole = 'MODERATOR' | 'MEMBER'
 
-export type CommunityDetails = Community & {
+export type CommunityDetails = Omit<Community, 'subGroups'> & {
+  subGroups: SubGroupDetails[]
   /** The current user's role in the community. */
   role: CommunityRole
 }
