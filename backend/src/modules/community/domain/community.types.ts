@@ -23,6 +23,17 @@ export interface CommunityProps {
   updatedAt: Date;
 }
 
+/** A community's recent activity, shown to users before they join it. */
+export interface CommunityActivityStats {
+  memberCount: number;
+  /** Distinct authors over the activity window who are still members (never above `memberCount`). */
+  activeMemberCount: number;
+  /** Messages over the activity window. */
+  messageCount: number;
+  /** Most recent message, whatever its age; `null` when the community has never had one. */
+  lastMessageAt: Date | null;
+}
+
 export interface CreateSubGroupProps {
   name: string;
   theme: string;

@@ -15,6 +15,11 @@ interface GetCommunityInput {
   userId: string;
 }
 
+/** A community opened by one of its members, with what its page header shows. */
+export interface CommunityView extends CommunityAccess {
+  memberCount: number;
+}
+
 export class GetCommunityUseCase {
   constructor(
     private readonly communityRepository: CommunityRepositoryPort,
@@ -23,8 +28,15 @@ export class GetCommunityUseCase {
     private readonly bubbleMembership: Pick<BubbleMembershipSync, "addMembers">,
   ) {}
 
-  /** Opens a community for one of its members, with its channels. */
-  async execute(input: GetCommunityInput): Promise<CommunityAccess> {
+  /** Opens a community for one of its members, with its channels and member count. */
+  async execute(input: GetCommunityInput): Promise<CommunityView> {
+    // Counted only once membership is checked: non-members learn nothing about the community.
+    const access = await this.open(input);
+    const memberCounts = await this.communityRepository.countMembers([input.communityId]);
+    return { ...access, memberCount: memberCounts.get(input.communityId) ?? 0 };
+  }
+
+  private async open(input: GetCommunityInput): Promise<CommunityAccess> {
     const access = await loadCommunityForMember(
       this.communityRepository,
       input.communityId,

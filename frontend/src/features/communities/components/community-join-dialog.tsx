@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { type Community } from '@/types/api'
+import { type CommunitySearchResult } from '@/types/api'
 import { Check, Hash, LockKeyhole, Search as SearchIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { handleServerError } from '@/lib/handle-server-error'
@@ -18,6 +18,7 @@ import {
   MIN_SEARCH_LENGTH,
   useSearchCommunities,
 } from '../api/search-communities'
+import { CommunityPreviewStats } from './community-preview-stats'
 
 type CommunityJoinDialogProps = {
   open: boolean
@@ -136,7 +137,7 @@ export function CommunityJoinDialog({
 }
 
 type CommunityResultProps = {
-  community: Community
+  community: CommunitySearchResult
   isMember: boolean
   isJoining: boolean
   onJoin: () => void
@@ -149,47 +150,50 @@ function CommunityResult({
   onJoin,
 }: CommunityResultProps) {
   return (
-    <div className='flex items-start justify-between gap-3 rounded-md border p-3'>
-      <div className='min-w-0'>
-        <p className='font-medium'>{community.name}</p>
-        <p className='truncate text-sm text-muted-foreground'>
-          {community.description}
-        </p>
-        {community.isPrivate && (
-          <p className='mt-1 flex items-center gap-1 text-xs text-muted-foreground'>
-            <LockKeyhole className='size-3' />
-            Communauté privée
+    <div className='rounded-md border p-3'>
+      <div className='flex items-start justify-between gap-3'>
+        <div className='min-w-0'>
+          <p className='font-medium'>{community.name}</p>
+          <p className='truncate text-sm text-muted-foreground'>
+            {community.description}
           </p>
-        )}
-        {community.subGroups.length > 0 && (
-          <div className='mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground'>
-            {community.subGroups.map((subGroup) => (
-              <span key={subGroup.id} className='flex items-center gap-1'>
-                <Hash className='size-3' />
-                {subGroup.name}
-              </span>
-            ))}
-          </div>
+          {community.isPrivate && (
+            <p className='mt-1 flex items-center gap-1 text-xs text-muted-foreground'>
+              <LockKeyhole className='size-3' />
+              Communauté privée
+            </p>
+          )}
+          {community.subGroups.length > 0 && (
+            <div className='mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground'>
+              {community.subGroups.map((subGroup) => (
+                <span key={subGroup.id} className='flex items-center gap-1'>
+                  <Hash className='size-3' />
+                  {subGroup.name}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+        {isMember ? (
+          <Button variant='outline' size='sm' disabled className='shrink-0'>
+            <Check /> Déjà membre
+          </Button>
+        ) : community.isPrivate ? (
+          <Button variant='outline' size='sm' disabled className='shrink-0'>
+            <LockKeyhole /> Privée
+          </Button>
+        ) : (
+          <Button
+            size='sm'
+            className='shrink-0'
+            onClick={onJoin}
+            disabled={isJoining}
+          >
+            Rejoindre
+          </Button>
         )}
       </div>
-      {isMember ? (
-        <Button variant='outline' size='sm' disabled className='shrink-0'>
-          <Check /> Déjà membre
-        </Button>
-      ) : community.isPrivate ? (
-        <Button variant='outline' size='sm' disabled className='shrink-0'>
-          <LockKeyhole /> Privée
-        </Button>
-      ) : (
-        <Button
-          size='sm'
-          className='shrink-0'
-          onClick={onJoin}
-          disabled={isJoining}
-        >
-          Rejoindre
-        </Button>
-      )}
+      <CommunityPreviewStats stats={community.stats} className='mt-3' />
     </div>
   )
 }

@@ -39,6 +39,25 @@ describe("GetCommunityUseCase", () => {
     expect(provider.createBubble).not.toHaveBeenCalled();
   });
 
+  it("returns the number of members of the community", async () => {
+    const { repository, useCase } = setup();
+    repository.findMemberRole.mockResolvedValue("MEMBER");
+    repository.countMembers.mockResolvedValue(new Map([["community-1", 24]]));
+
+    const { memberCount } = await useCase.execute(input);
+
+    expect(memberCount).toBe(24);
+    expect(repository.countMembers).toHaveBeenCalledWith(["community-1"]);
+  });
+
+  it("does not count the members for a non-member", async () => {
+    const { repository, useCase } = setup();
+    repository.findMemberRole.mockResolvedValue(null);
+
+    await expect(useCase.execute(input)).rejects.toThrow(NotCommunityMemberError);
+    expect(repository.countMembers).not.toHaveBeenCalled();
+  });
+
   it("rejects an unknown community", async () => {
     const { repository, useCase } = setup();
     repository.findById.mockResolvedValue(null);
