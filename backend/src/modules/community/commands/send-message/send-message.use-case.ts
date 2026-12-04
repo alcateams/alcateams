@@ -1,10 +1,9 @@
-import { SubGroupNotFoundError } from "../../domain/community.errors";
 import type { MessageProps } from "../../domain/message.types";
 import type { CommunityRepositoryPort } from "../../database/community.repository.port";
 import type { MessageRepositoryPort } from "../../database/message.repository.port";
 import type { MessageIndexerPort } from "../../provider/message-indexer.port";
 import type { MessagingProviderPort } from "../../provider/messaging-provider.port";
-import { loadCommunityForMember } from "../../services/community-access";
+import { loadSubGroupForMember } from "../../services/community-access";
 
 interface SendMessageInput {
   communityId: string;
@@ -34,13 +33,12 @@ export class SendMessageUseCase {
    * source of truth, and Rainbow's S2S round-trips would otherwise delay the author.
    */
   async execute(input: SendMessageInput): Promise<SentMessage> {
-    const { community } = await loadCommunityForMember(
+    const { community, subGroup } = await loadSubGroupForMember(
       this.communityRepository,
       input.communityId,
+      input.subGroupId,
       input.authorId,
     );
-    const subGroup = community.findSubGroup(input.subGroupId);
-    if (!subGroup) throw new SubGroupNotFoundError();
 
     const message = await this.messageRepository.save({
       subGroupId: subGroup.id,
