@@ -1,7 +1,14 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { type Community } from '@/types/api'
-import { Folder, Hash, LogOut, MessagesSquare, Users } from 'lucide-react'
+import {
+  Folder,
+  Hash,
+  LockKeyhole,
+  LogOut,
+  MessagesSquare,
+  Users,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -60,6 +67,11 @@ export function CommunitiesList() {
                   <Folder className='size-4' /> {community.name}
                 </Link>
               </CardTitle>
+              {community.isPrivate && (
+                <p className='flex items-center gap-1 text-xs text-muted-foreground'>
+                  <LockKeyhole className='size-3' /> Communauté privée
+                </p>
+              )}
               <CardDescription>{community.description}</CardDescription>
               <CardAction>
                 <Button

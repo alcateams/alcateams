@@ -84,11 +84,13 @@ export const makeCommunity = ({
   withGeneral = true,
   id = "community-1",
   name = "Chess club",
+  isPrivate = false,
 } = {}) =>
   new Community({
     id,
     name,
     description: "All about chess",
+    isPrivate,
     subGroups: [
       ...(withGeneral
         ? [{ id: "general", name: "Général", theme: "x", kind: "GENERAL" as const }]

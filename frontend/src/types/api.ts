@@ -27,6 +27,7 @@ export type Community = {
   id: string
   name: string
   description: string
+  isPrivate: boolean
   subGroups: SubGroup[]
   // Role the current user holds in this community, returned by `GET /communities/me`.
   myRole: CommunityRole
