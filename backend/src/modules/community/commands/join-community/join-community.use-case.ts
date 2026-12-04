@@ -15,9 +15,10 @@ export class JoinCommunityUseCase {
   ) {}
 
   /**
-   * Adds the already-authenticated user as a member of the community, then to the Rainbow
-   * bubbles of its channels so their messages also reach them in Rainbow. Returns the community
-   * so the caller can expose its sub-groups, making its exchanges accessible right after joining.
+   * Adds the already-authenticated user as a member of the community. `addMember` also creates
+   * their General channel membership in the DB (same transaction); the other sub-groups are
+   * joined separately. Only the General Rainbow bubble is joined here (none if the community has
+   * no General channel yet). Returns the community so the caller can expose its sub-groups.
    * `addMember` rejects with `AlreadyMemberError` if the membership already exists.
    */
   async execute(input: JoinCommunityInput): Promise<Community> {
@@ -25,10 +26,8 @@ export class JoinCommunityUseCase {
     if (!community) throw new CommunityNotFoundError();
 
     await this.communityRepository.addMember(input.communityId, input.userId);
-    await this.bubbleMembership.addMembers(
-      community.subGroups.map((subGroup) => subGroup.rainbowBubbleId),
-      [input.userId],
-    );
+    const generalBubbleId = community.generalChannel?.rainbowBubbleId;
+    if (generalBubbleId) await this.bubbleMembership.addMembers([generalBubbleId], [input.userId]);
     return community;
   }
 }

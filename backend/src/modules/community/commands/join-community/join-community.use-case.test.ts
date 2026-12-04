@@ -6,7 +6,7 @@ import { JoinCommunityUseCase } from "./join-community.use-case";
 const makeSync = () => ({ addMembers: vi.fn(async () => {}) });
 
 describe("JoinCommunityUseCase", () => {
-  it("adds the membership, then the user to every channel's bubble", async () => {
+  it("adds the membership, then the user to the General bubble only", async () => {
     const repository = makeCommunityRepository();
     repository.findById.mockResolvedValue(makeCommunity());
     const sync = makeSync();
@@ -17,7 +17,21 @@ describe("JoinCommunityUseCase", () => {
     });
 
     expect(repository.addMember).toHaveBeenCalledWith("community-1", "u1");
-    expect(sync.addMembers).toHaveBeenCalledWith(["bubble-general", "bubble-sub-1"], ["u1"]);
+    expect(sync.addMembers).toHaveBeenCalledWith(["bubble-general"], ["u1"]);
+  });
+
+  it("skips Rainbow without error when the community has no General channel", async () => {
+    const repository = makeCommunityRepository();
+    repository.findById.mockResolvedValue(makeCommunity({ withGeneral: false }));
+    const sync = makeSync();
+
+    await new JoinCommunityUseCase(repository, sync).execute({
+      communityId: "community-1",
+      userId: "u1",
+    });
+
+    expect(repository.addMember).toHaveBeenCalledWith("community-1", "u1");
+    expect(sync.addMembers).not.toHaveBeenCalled();
   });
 
   it("rejects an unknown community", async () => {
