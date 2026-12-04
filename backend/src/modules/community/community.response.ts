@@ -1,5 +1,10 @@
 import type { Community } from "./domain/community.entity";
-import type { CommunityMemberDetails, CommunityRole, SubGroupKind } from "./domain/community.types";
+import type {
+  CommunityMemberDetails,
+  CommunityRole,
+  SubGroupKind,
+  SubGroupProps,
+} from "./domain/community.types";
 import type { JoinRequestDetails } from "./domain/join-request.types";
 import type { MessageProps, MessageTag } from "./domain/message.types";
 import type { SnippetPart } from "./provider/message-search.port";
@@ -38,6 +43,7 @@ export interface CommunityMemberResponse {
 }
 
 export interface CommunityDetailsResponse extends CommunityResponse {
+  subGroups: (SubGroupResponse & { joined: boolean })[];
   /** The caller's role in the community. */
   role: CommunityRole;
   memberCount: number;
@@ -76,6 +82,10 @@ export interface KnowledgeEntryResponse extends MessageResponse {
   subGroup: { id: string; name: string };
 }
 
+export function toSubGroupResponse(subGroup: SubGroupProps): SubGroupResponse {
+  return { id: subGroup.id, name: subGroup.name, theme: subGroup.theme, kind: subGroup.kind };
+}
+
 /** Maps a domain community to the shape exposed over the HTTP API (no internal fields leaked). */
 export function toCommunityResponse(community: Community): CommunityResponse {
   return {
@@ -83,12 +93,7 @@ export function toCommunityResponse(community: Community): CommunityResponse {
     name: community.name,
     description: community.description,
     isPrivate: community.isPrivate,
-    subGroups: community.subGroups.map((subGroup) => ({
-      id: subGroup.id,
-      name: subGroup.name,
-      theme: subGroup.theme,
-      kind: subGroup.kind,
-    })),
+    subGroups: community.subGroups.map(toSubGroupResponse),
   };
 }
 
@@ -115,9 +120,18 @@ export function toCommunityMemberResponse(member: CommunityMemberDetails): Commu
 export function toCommunityDetailsResponse(
   community: Community,
   role: CommunityRole,
+  joinedSubGroupIds: string[],
   memberCount: number,
 ): CommunityDetailsResponse {
-  return { ...toCommunityResponse(community), role, memberCount };
+  return {
+    ...toCommunityResponse(community),
+    subGroups: community.subGroups.map((subGroup) => ({
+      ...toSubGroupResponse(subGroup),
+      joined: joinedSubGroupIds.includes(subGroup.id),
+    })),
+    role,
+    memberCount,
+  };
 }
 
 export function toCommunitySearchResultResponse({

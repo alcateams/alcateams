@@ -5,6 +5,7 @@ import { changeMemberRoleHandler } from "./commands/change-member-role/change-me
 import { createCommunityHandler } from "./commands/create-community/create-community.http.controller";
 import { decideJoinRequestHandler } from "./commands/decide-join-request/decide-join-request.http.controller";
 import { joinCommunityHandler } from "./commands/join-community/join-community.http.controller";
+import { joinSubGroupHandler } from "./commands/join-subgroup/join-subgroup.http.controller";
 import { leaveCommunityHandler } from "./commands/leave-community/leave-community.http.controller";
 import {
   pinMessageHandler,
@@ -54,6 +55,11 @@ communityRouter.post(
   "/:id/subgroups/:subGroupId/messages",
   requireAuth(identityProvider),
   sendMessageHandler,
+);
+communityRouter.post(
+  "/:id/subgroups/:subGroupId/join",
+  requireAuth(identityProvider),
+  joinSubGroupHandler,
 );
 communityRouter.put(
   "/:id/messages/:messageId/pin",

@@ -78,6 +78,20 @@ export class GeneralChannelAlreadyExistsError extends Error {
   }
 }
 
+export class AlreadySubGroupMemberError extends Error {
+  constructor() {
+    super("Vous avez déjà rejoint ce sous-groupe");
+    this.name = "AlreadySubGroupMemberError";
+  }
+}
+
+export class NotSubGroupMemberError extends Error {
+  constructor() {
+    super("Vous devez rejoindre ce sous-groupe");
+    this.name = "NotSubGroupMemberError";
+  }
+}
+
 /** Raised when asking to join a public community, which can be joined directly instead. */
 export class PublicCommunityError extends Error {
   constructor() {

@@ -48,4 +48,9 @@ export interface CommunityRepositoryPort {
    * concurrent request already created the community's general channel.
    */
   addSubGroup(communityId: string, subGroup: CreateSubGroupProps): Promise<Community>;
+  /** Throws `AlreadySubGroupMemberError` if the user already joined the sub-group. */
+  addSubGroupMember(subGroupId: string, userId: string): Promise<void>;
+  isSubGroupMember(subGroupId: string, userId: string): Promise<boolean>;
+  /** Ids of the community's sub-groups the user has joined. */
+  listJoinedSubGroupIds(communityId: string, userId: string): Promise<string[]>;
 }
