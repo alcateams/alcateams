@@ -1,3 +1,4 @@
+import { type Notification } from '@/types/api'
 import { Bell } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -46,11 +47,7 @@ export function CommunityNotifications() {
                 key={notification.id}
                 className='px-2 py-2 text-sm hover:bg-accent'
               >
-                Vous êtes maintenant{' '}
-                <span className='font-medium'>
-                  {ROLE_LABELS[notification.role].toLowerCase()}
-                </span>{' '}
-                de « {notification.communityName} ».
+                <NotificationText notification={notification} />
               </li>
             ))}
           </ul>
@@ -58,4 +55,44 @@ export function CommunityNotifications() {
       </DropdownMenuContent>
     </DropdownMenu>
   )
+}
+
+function NotificationText({ notification }: { notification: Notification }) {
+  const community = `« ${notification.communityName} »`
+
+  switch (notification.type) {
+    case 'ROLE_CHANGED':
+      return (
+        <>
+          Vous êtes maintenant{' '}
+          <span className='font-medium'>
+            {notification.role
+              ? ROLE_LABELS[notification.role].toLowerCase()
+              : 'membre'}
+          </span>{' '}
+          de {community}.
+        </>
+      )
+    case 'JOIN_REQUEST_RECEIVED':
+      return (
+        <>
+          Nouvelle demande d'accès à {community} : ouvrez « Gérer les membres »
+          pour y répondre.
+        </>
+      )
+    case 'JOIN_REQUEST_ACCEPTED':
+      return (
+        <>
+          Votre demande pour rejoindre {community} a été{' '}
+          <span className='font-medium'>acceptée</span>.
+        </>
+      )
+    case 'JOIN_REQUEST_REJECTED':
+      return (
+        <>
+          Votre demande pour rejoindre {community} a été{' '}
+          <span className='font-medium'>refusée</span>.
+        </>
+      )
+  }
 }
