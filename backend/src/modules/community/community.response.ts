@@ -1,8 +1,9 @@
 import type { Community } from "./domain/community.entity";
 import type { CommunityWithRole } from "./database/community.repository.port";
 import type { CommunityMemberDetails, CommunityRole, SubGroupKind } from "./domain/community.types";
-import type { MessageProps } from "./domain/message.types";
+import type { MessageProps, MessageTag } from "./domain/message.types";
 import type { SnippetPart } from "./provider/message-search.port";
+import type { KnowledgeEntry } from "./queries/list-knowledge/list-knowledge.use-case";
 import type { CommunitySearchResult } from "./queries/search-communities/search-communities.use-case";
 import type { MessageSearchPage } from "./queries/search-messages/search-messages.use-case";
 
@@ -55,6 +56,12 @@ export interface MessageResponse {
   text: string;
   author: { id: string; pseudo: string };
   createdAt: string;
+  pinnedAt: string | null;
+  tags: MessageTag[];
+}
+
+export interface KnowledgeEntryResponse extends MessageResponse {
+  subGroup: { id: string; name: string };
 }
 
 /** Maps a domain community to the shape exposed over the HTTP API (no internal fields leaked). */
@@ -121,6 +128,15 @@ export function toMessageResponse(message: MessageProps): MessageResponse {
     text: message.text,
     author: { id: message.authorId, pseudo: message.authorPseudo },
     createdAt: message.createdAt.toISOString(),
+    pinnedAt: message.pinnedAt?.toISOString() ?? null,
+    tags: message.tags,
+  };
+}
+
+export function toKnowledgeEntryResponse(entry: KnowledgeEntry): KnowledgeEntryResponse {
+  return {
+    ...toMessageResponse(entry),
+    subGroup: { id: entry.subGroupId, name: entry.subGroupName },
   };
 }
 

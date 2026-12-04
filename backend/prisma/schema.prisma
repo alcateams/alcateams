@@ -111,8 +111,31 @@ model Message {
   rainbowMessageId  String?
   rainbowSyncStatus RainbowSyncStatus @default(PENDING)
   createdAt         DateTime          @default(now())
+  // Set when the message is pinned (US-061): pinned messages make up the community's knowledge
+  // base (US-063).
+  pinnedAt          DateTime?
   subGroup          SubGroup          @relation(fields: [subGroupId], references: [id], onDelete: Cascade)
   author            User              @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  tags              MessageTag[]
 
   @@index([subGroupId, createdAt])
+}
+
+// Who set a tag: a member, or (later) a model tagging messages automatically.
+enum TagSource {
+  USER
+  AI
+}
+
+// A tag on a message, used to structure the knowledge base. Any message can carry tags, so an
+// automatic tagger can label messages that nobody pinned yet.
+model MessageTag {
+  messageId String
+  tag       String
+  source    TagSource @default(USER)
+  createdAt DateTime  @default(now())
+  message   Message   @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, tag])
+  @@index([tag])
 }

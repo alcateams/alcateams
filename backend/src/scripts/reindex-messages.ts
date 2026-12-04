@@ -21,6 +21,7 @@ async function main() {
       include: {
         author: { select: { pseudo: true } },
         subGroup: { select: { communityId: true } },
+        tags: { select: { tag: true, source: true }, orderBy: { tag: "asc" } },
       },
       orderBy: { id: "asc" },
       take: BATCH_SIZE,
@@ -38,6 +39,8 @@ async function main() {
         text: record.text,
         rainbowSyncStatus: record.rainbowSyncStatus,
         createdAt: record.createdAt,
+        pinnedAt: record.pinnedAt,
+        tags: record.tags.map(({ tag, source }) => ({ name: tag, source })),
       })),
     );
     total += records.length;

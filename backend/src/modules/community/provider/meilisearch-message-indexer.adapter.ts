@@ -6,7 +6,7 @@ import type { IndexedMessage, MessageIndexerPort } from "./message-indexer.port"
  * searcher can see, and sorting by date. Every attribute stays displayable.
  */
 const INDEX_SETTINGS = {
-  searchableAttributes: ["text", "authorPseudo"],
+  searchableAttributes: ["text", "tags", "authorPseudo"],
   filterableAttributes: ["communityId", "subGroupId", "authorId", "createdAt"],
   sortableAttributes: ["createdAt"],
   // Meilisearch caps reachable results at 1000 by default.
@@ -22,6 +22,7 @@ export interface MessageDocument {
   authorId: string;
   authorPseudo: string;
   text: string;
+  tags: string[];
   createdAt: number;
 }
 
@@ -33,6 +34,7 @@ export function toMessageDocument(message: IndexedMessage): MessageDocument {
     authorId: message.authorId,
     authorPseudo: message.authorPseudo,
     text: message.text,
+    tags: message.tags.map((tag) => tag.name),
     createdAt: message.createdAt.getTime(),
   };
 }

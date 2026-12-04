@@ -5,7 +5,12 @@ import { changeMemberRoleHandler } from "./commands/change-member-role/change-me
 import { createCommunityHandler } from "./commands/create-community/create-community.http.controller";
 import { joinCommunityHandler } from "./commands/join-community/join-community.http.controller";
 import { leaveCommunityHandler } from "./commands/leave-community/leave-community.http.controller";
+import {
+  pinMessageHandler,
+  unpinMessageHandler,
+} from "./commands/pin-message/pin-message.http.controller";
 import { sendMessageHandler } from "./commands/send-message/send-message.http.controller";
+import { listKnowledgeHandler } from "./queries/list-knowledge/list-knowledge.http.controller";
 import { getCommunityHandler } from "./queries/get-community/get-community.http.controller";
 import { listMembersHandler } from "./queries/list-members/list-members.http.controller";
 import { listMessagesHandler } from "./queries/list-messages/list-messages.http.controller";
@@ -40,6 +45,17 @@ communityRouter.post(
   requireAuth(identityProvider),
   sendMessageHandler,
 );
+communityRouter.put(
+  "/:id/messages/:messageId/pin",
+  requireAuth(identityProvider),
+  pinMessageHandler,
+);
+communityRouter.delete(
+  "/:id/messages/:messageId/pin",
+  requireAuth(identityProvider),
+  unpinMessageHandler,
+);
+communityRouter.get("/:id/knowledge", requireAuth(identityProvider), listKnowledgeHandler);
 
 /** Message search across the caller's communities, mounted at `/api/search`. */
 export const searchRouter = Router();

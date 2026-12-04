@@ -1,10 +1,14 @@
-import { type SubGroup } from '@/types/api'
+import { useState } from 'react'
+import { type Message, type SubGroup } from '@/types/api'
 import { Hash, MessagesSquare } from 'lucide-react'
 import { handleServerError } from '@/lib/handle-server-error'
 import { useCurrentUser } from '@/features/auth/api/current-user'
 import { useChannelMessages, useSendMessage } from '../../api/channel-messages'
+import { countTags, useKnowledge } from '../../api/knowledge'
 import { MessageComposer } from './message-composer'
 import { MessageList } from './message-list'
+import { PinMessageDialog } from './pin-message-dialog'
+import { PinnedMessages } from './pinned-messages'
 
 type ChannelThreadProps = {
   communityId: string
@@ -15,6 +19,8 @@ export function ChannelThread({ communityId, channel }: ChannelThreadProps) {
   const { data: currentUser } = useCurrentUser()
   const messages = useChannelMessages(communityId, channel.id)
   const sendMessage = useSendMessage(communityId, channel.id, currentUser)
+  const { data: knowledge = [] } = useKnowledge(communityId)
+  const [pinning, setPinning] = useState<Message | null>(null)
   const Icon = channel.kind === 'GENERAL' ? MessagesSquare : Hash
 
   // mutateAsync settles per call, unlike mutate()'s per-call callbacks, which only fire for the
@@ -40,9 +46,15 @@ export function ChannelThread({ communityId, channel }: ChannelThreadProps) {
         </div>
       </div>
 
+      <PinnedMessages
+        entries={knowledge.filter((entry) => entry.subGroup.id === channel.id)}
+        onEdit={setPinning}
+      />
+
       <MessageList
         query={messages}
         currentUserId={currentUser?.id}
+        onPin={setPinning}
         className='min-h-0 flex-1'
       />
 
@@ -50,6 +62,13 @@ export function ChannelThread({ communityId, channel }: ChannelThreadProps) {
         channelName={channel.name}
         onSend={handleSend}
         className='flex-none p-4 pt-2'
+      />
+
+      <PinMessageDialog
+        communityId={communityId}
+        message={pinning}
+        suggestions={countTags(knowledge).map(([name]) => name)}
+        onOpenChange={(open) => !open && setPinning(null)}
       />
     </div>
   )
