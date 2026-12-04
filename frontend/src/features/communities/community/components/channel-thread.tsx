@@ -1,7 +1,7 @@
 import { type SubGroupDetails } from '@/types/api'
 import { Hash, MessagesSquare } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { handleServerError } from '@/lib/handle-server-error'
+import { Button } from '@/components/ui/button'
 import { useCurrentUser } from '@/features/auth/api/current-user'
 import { useChannelMessages, useSendMessage } from '../../api/channel-messages'
 import { useJoinSubGroup } from '../../api/join-subgroup'

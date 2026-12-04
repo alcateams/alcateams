@@ -80,9 +80,7 @@ export function ChannelSelect({
           <SelectItem key={channel.id} value={channel.id}>
             <ChannelIcon channel={channel} /> {channel.name}
             {!channel.joined && (
-              <span className='text-xs text-muted-foreground'>
-                Non rejoint
-              </span>
+              <span className='text-xs text-muted-foreground'>Non rejoint</span>
             )}
           </SelectItem>
         ))}
