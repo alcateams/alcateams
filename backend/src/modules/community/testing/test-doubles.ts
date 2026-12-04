@@ -65,6 +65,8 @@ export const makeMessage = (overrides: Partial<MessageProps> = {}): MessageProps
   text: "Bonjour",
   rainbowSyncStatus: "PENDING",
   createdAt: new Date("2026-10-23T10:00:00Z"),
+  pinnedAt: null,
+  tags: [],
   ...overrides,
 });
 
@@ -77,6 +79,10 @@ export const makeMessageRepository = () =>
     })),
     updateRainbowSync: vi.fn<MessageRepositoryPort["updateRainbowSync"]>(async () => {}),
     getActivity: vi.fn<MessageRepositoryPort["getActivity"]>(async () => new Map()),
+    findById: vi.fn<MessageRepositoryPort["findById"]>(async (id) => makeMessage({ id })),
+    setPinned: vi.fn<MessageRepositoryPort["setPinned"]>(async () => {}),
+    replaceTags: vi.fn<MessageRepositoryPort["replaceTags"]>(async () => {}),
+    listPinned: vi.fn<MessageRepositoryPort["listPinned"]>(async () => []),
   }) satisfies MessageRepositoryPort;
 
 export const makeMessagingProvider = () =>

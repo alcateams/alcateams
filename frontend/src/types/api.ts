@@ -93,11 +93,24 @@ export type CommunityDetails = Community & {
   memberCount: number
 }
 
+/** Who set a tag: a member, or a model tagging messages automatically. */
+export type TagSource = 'USER' | 'AI'
+
+export type MessageTag = { name: string; source: TagSource }
+
 export type Message = {
   id: string
   text: string
   author: { id: string; pseudo: string }
   createdAt: string
+  /** Pinned messages make up the community's knowledge base. */
+  pinnedAt: string | null
+  tags: MessageTag[]
+}
+
+/** A pinned message, as listed in the community's knowledge base. */
+export type KnowledgeEntry = Message & {
+  subGroup: { id: string; name: string }
 }
 
 export type MessagePage = {

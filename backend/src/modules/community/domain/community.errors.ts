@@ -99,3 +99,10 @@ export class JoinRequestNotFoundError extends Error {
     this.name = "JoinRequestNotFoundError";
   }
 }
+
+export class MessageNotFoundError extends Error {
+  constructor() {
+    super("Ce message est introuvable");
+    this.name = "MessageNotFoundError";
+  }
+}
