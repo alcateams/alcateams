@@ -21,11 +21,33 @@ export type SubGroup = {
   kind: SubGroupKind
 }
 
+export type CommunityRole = 'MODERATOR' | 'COMODERATOR' | 'MEMBER'
+
 export type Community = {
   id: string
   name: string
   description: string
   subGroups: SubGroup[]
+  // Role the current user holds in this community, returned by `GET /communities/me`.
+  myRole: CommunityRole
+}
+
+export type CommunityMember = {
+  userId: string
+  email: string
+  pseudo: string
+  role: CommunityRole
+  joinedAt: string
+}
+
+export type Notification = {
+  id: string
+  type: 'ROLE_CHANGED'
+  communityId: string
+  communityName: string
+  role: CommunityRole
+  read: boolean
+  createdAt: string
 }
 
 /** A community's activity over the last 30 days, shown before joining it. */
@@ -42,8 +64,6 @@ export type CommunityPreviewStats = {
 export type CommunitySearchResult = Community & {
   stats: CommunityPreviewStats
 }
-
-export type CommunityRole = 'MODERATOR' | 'MEMBER'
 
 export type CommunityDetails = Community & {
   /** The current user's role in the community. */
