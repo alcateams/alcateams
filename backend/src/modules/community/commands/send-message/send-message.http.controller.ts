@@ -5,6 +5,7 @@ import { MessageRepository } from "../../database/message.repository";
 import {
   CommunityNotFoundError,
   NotCommunityMemberError,
+  NotSubGroupMemberError,
   SubGroupNotFoundError,
 } from "../../domain/community.errors";
 import { createMessageIndexer } from "../../provider/search-engine";
@@ -48,7 +49,7 @@ export const sendMessageHandler = async (req: Request, res: Response) => {
       res.status(404).json({ error: error.message });
       return;
     }
-    if (error instanceof NotCommunityMemberError) {
+    if (error instanceof NotCommunityMemberError || error instanceof NotSubGroupMemberError) {
       res.status(403).json({ error: error.message });
       return;
     }

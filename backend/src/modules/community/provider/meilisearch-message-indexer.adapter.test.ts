@@ -14,6 +14,8 @@ const message: IndexedMessage = {
   text: "Bonjour",
   rainbowSyncStatus: "PENDING",
   createdAt: new Date("2026-10-01T00:00:00Z"),
+  pinnedAt: null,
+  tags: [{ name: "ouverture", source: "AI" }],
 };
 
 const accepted = () => Response.json({ taskUid: 1, status: "enqueued" }, { status: 202 });
@@ -50,6 +52,7 @@ describe("MeilisearchMessageIndexer", () => {
         authorId: "user-1",
         authorPseudo: "alice",
         text: "Bonjour",
+        tags: ["ouverture"],
         createdAt: Date.parse("2026-10-01T00:00:00Z"),
       },
     ]);

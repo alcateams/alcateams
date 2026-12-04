@@ -1,4 +1,4 @@
-import { type SubGroup } from '@/types/api'
+import { type SubGroupDetails } from '@/types/api'
 import { Hash, MessagesSquare } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
@@ -10,13 +10,13 @@ import {
 } from '@/components/ui/select'
 
 type ChannelPickerProps = {
-  channels: SubGroup[]
+  channels: SubGroupDetails[]
   selectedId: string
   onSelect: (channelId: string) => void
   className?: string
 }
 
-function ChannelIcon({ channel }: { channel: SubGroup }) {
+function ChannelIcon({ channel }: { channel: SubGroupDetails }) {
   const Icon = channel.kind === 'GENERAL' ? MessagesSquare : Hash
   return <Icon className='size-4 shrink-0 text-muted-foreground' />
 }
@@ -54,6 +54,7 @@ export function ChannelList({
             <span className='block truncate'>{channel.name}</span>
             <span className='block truncate text-xs font-normal text-muted-foreground'>
               {channel.theme}
+              {!channel.joined && ' · Non rejoint'}
             </span>
           </span>
         </button>
@@ -78,6 +79,9 @@ export function ChannelSelect({
         {channels.map((channel) => (
           <SelectItem key={channel.id} value={channel.id}>
             <ChannelIcon channel={channel} /> {channel.name}
+            {!channel.joined && (
+              <span className='text-xs text-muted-foreground'>Non rejoint</span>
+            )}
           </SelectItem>
         ))}
       </SelectContent>

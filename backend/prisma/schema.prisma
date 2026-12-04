@@ -11,17 +11,19 @@ datasource db {
 }
 
 model User {
-  id            String            @id
-  email         String            @unique
-  pseudo        String            @unique
+  id            String                 @id
+  email         String                 @unique
+  pseudo        String                 @unique
   bio           String?
-  urls          String[]          @default([])
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
+  urls          String[]               @default([])
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
   communities   CommunityMember[]
   notifications Notification[]
   messages      Message[]
   warnings      Warning[]
+  joinRequests  CommunityJoinRequest[]
+  subGroups     SubGroupMember[]
 }
 
 enum CommunityRole {
@@ -31,21 +33,29 @@ enum CommunityRole {
 }
 
 model Community {
-  id            String            @id @default(uuid())
-  name          String            @unique
+  id            String                 @id @default(uuid())
+  name          String                 @unique
   description   String
-  isPrivate     Boolean           @default(false)
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
+  isPrivate     Boolean                @default(false)
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
   subGroups     SubGroup[]
   members       CommunityMember[]
   notifications Notification[]
   warnings      Warning[]
+  faqEntries    FaqEntry[]
+  joinRequests  CommunityJoinRequest[]
 }
 
 enum NotificationType {
   ROLE_CHANGED
+  // US-032: sent to a member when a moderator issues a warning against them.
   WARNING
+  // US-027: sent to the moderators of a private community when a user asks to join it.
+  JOIN_REQUEST_RECEIVED
+  // US-027: sent to the requester once a moderator decided on their request.
+  JOIN_REQUEST_ACCEPTED
+  JOIN_REQUEST_REJECTED
 }
 
 // A notification addressed to a single user, retrievable through `GET /api/notifications`.
@@ -55,7 +65,7 @@ model Notification {
   userId      String
   type        NotificationType
   communityId String
-  role        CommunityRole? // set only for ROLE_CHANGED
+  role        CommunityRole? // the new role assigned to the member (`ROLE_CHANGED` only)
   read        Boolean          @default(false)
   createdAt   DateTime         @default(now())
   user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -96,8 +106,20 @@ model SubGroup {
   updatedAt       DateTime     @updatedAt
   community       Community    @relation(fields: [communityId], references: [id], onDelete: Cascade)
   messages        Message[]
+  members         SubGroupMember[]
 
   @@unique([communityId, name])
+}
+
+model SubGroupMember {
+  subGroupId String
+  userId     String
+  joinedAt   DateTime @default(now())
+  subGroup   SubGroup @relation(fields: [subGroupId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([subGroupId, userId])
+  @@index([userId])
 }
 
 model CommunityMember {
@@ -109,6 +131,27 @@ model CommunityMember {
   user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([communityId, userId])
+}
+
+enum JoinRequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+// A user's request to join a private community (US-027), decided by one of its moderators.
+// One row per user and community: asking again after a decision puts it back to `PENDING`.
+model CommunityJoinRequest {
+  communityId String
+  userId      String
+  status      JoinRequestStatus @default(PENDING)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  community   Community         @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([communityId, userId])
+  @@index([communityId, status])
 }
 
 enum RainbowSyncStatus {
@@ -127,8 +170,45 @@ model Message {
   rainbowMessageId  String?
   rainbowSyncStatus RainbowSyncStatus @default(PENDING)
   createdAt         DateTime          @default(now())
+  // Set when the message is pinned (US-061): pinned messages make up the community's knowledge
+  // base (US-063).
+  pinnedAt          DateTime?
   subGroup          SubGroup          @relation(fields: [subGroupId], references: [id], onDelete: Cascade)
   author            User              @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  tags              MessageTag[]
 
   @@index([subGroupId, createdAt])
+}
+
+// Who wrote a tag or a FAQ entry: a member, or (later) a model writing them automatically.
+enum TagSource {
+  USER
+  AI
+}
+
+// A tag on a message, used to structure the knowledge base. Any message can carry tags, so an
+// automatic tagger can label messages that nobody pinned yet.
+model MessageTag {
+  messageId String
+  tag       String
+  source    TagSource @default(USER)
+  createdAt DateTime  @default(now())
+  message   Message   @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, tag])
+  @@index([tag])
+}
+
+// A question/answer pair of the community's FAQ, written by its moderators (or a model).
+model FaqEntry {
+  id          String    @id @default(uuid())
+  communityId String
+  question    String
+  answer      String
+  source      TagSource @default(USER)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+
+  @@index([communityId])
 }

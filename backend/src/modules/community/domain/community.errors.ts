@@ -84,3 +84,53 @@ export class GeneralChannelAlreadyExistsError extends Error {
     this.name = "GeneralChannelAlreadyExistsError";
   }
 }
+
+export class AlreadySubGroupMemberError extends Error {
+  constructor() {
+    super("Vous avez déjà rejoint ce sous-groupe");
+    this.name = "AlreadySubGroupMemberError";
+  }
+}
+
+export class NotSubGroupMemberError extends Error {
+  constructor() {
+    super("Vous devez rejoindre ce sous-groupe");
+    this.name = "NotSubGroupMemberError";
+  }
+}
+
+/** Raised when asking to join a public community, which can be joined directly instead. */
+export class PublicCommunityError extends Error {
+  constructor() {
+    super("Cette communauté est publique : vous pouvez la rejoindre directement");
+    this.name = "PublicCommunityError";
+  }
+}
+
+export class JoinRequestAlreadyPendingError extends Error {
+  constructor() {
+    super("Vous avez déjà une demande en attente pour cette communauté");
+    this.name = "JoinRequestAlreadyPendingError";
+  }
+}
+
+export class JoinRequestNotFoundError extends Error {
+  constructor() {
+    super("Aucune demande en attente pour cet utilisateur");
+    this.name = "JoinRequestNotFoundError";
+  }
+}
+
+export class MessageNotFoundError extends Error {
+  constructor() {
+    super("Ce message est introuvable");
+    this.name = "MessageNotFoundError";
+  }
+}
+
+export class FaqEntryNotFoundError extends Error {
+  constructor() {
+    super("Cette question de la FAQ est introuvable");
+    this.name = "FaqEntryNotFoundError";
+  }
+}

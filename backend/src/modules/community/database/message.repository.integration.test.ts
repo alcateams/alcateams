@@ -42,6 +42,103 @@ async function post(subGroupId: string, authorId: string, createdAt: Date) {
   });
 }
 
+afterAll(async () => {
+  // Children first, as in Prisma's integration testing guide.
+  await database.$transaction([
+    database.messageTag.deleteMany(),
+    database.message.deleteMany(),
+    database.subGroup.deleteMany(),
+    database.communityMember.deleteMany(),
+    database.community.deleteMany(),
+    database.user.deleteMany(),
+  ]);
+  await database.$disconnect();
+});
+
+describe("MessageRepository pins and tags (PostgreSQL)", () => {
+  const repository = new MessageRepository();
+  const tagsOf = async (messageId: string) =>
+    (await repository.findById(messageId))?.tags.map((tag) => `${tag.name}:${tag.source}`);
+
+  beforeAll(async () => {
+    await database.user.create({ data: { id: "dora", email: "dora@test.local", pseudo: "dora" } });
+    await createCommunity("kb", ["general", "regles"]);
+    await createCommunity("kb-autre", ["general"]);
+    await database.message.createMany({
+      data: [
+        { id: "kb-1", subGroupId: "kb-general", authorId: "dora", text: "Un" },
+        { id: "kb-2", subGroupId: "kb-regles", authorId: "dora", text: "Deux" },
+        { id: "kb-3", subGroupId: "kb-general", authorId: "dora", text: "Trois" },
+        { id: "kb-x", subGroupId: "kb-autre-general", authorId: "dora", text: "Ailleurs" },
+      ],
+    });
+  });
+
+  it("lists the community's pinned messages only, most recently pinned first", async () => {
+    await repository.setPinned("kb-2", true);
+    await repository.setPinned("kb-1", true);
+    await repository.setPinned("kb-x", true);
+
+    const pinned = await repository.listPinned("kb");
+
+    expect(pinned.map((message) => message.id)).toEqual(["kb-1", "kb-2"]);
+    expect(pinned[0]?.pinnedAt).toBeInstanceOf(Date);
+  });
+
+  it("keeps the original pin date when pinning again, and clears it when unpinning", async () => {
+    await repository.setPinned("kb-3", true);
+    const first = (await repository.findById("kb-3"))?.pinnedAt;
+
+    await repository.setPinned("kb-3", true);
+    expect((await repository.findById("kb-3"))?.pinnedAt).toEqual(first);
+
+    await repository.setPinned("kb-3", false);
+    expect((await repository.findById("kb-3"))?.pinnedAt).toBeNull();
+  });
+
+  it("lets a model's tags coexist with a member's without overriding them", async () => {
+    await repository.replaceTags("kb-1", ["finale", "ouverture"], "USER");
+    await repository.replaceTags("kb-1", ["ouverture", "tactique"], "AI");
+
+    expect(await tagsOf("kb-1")).toEqual(["finale:USER", "ouverture:USER", "tactique:AI"]);
+
+    // The model's next pass replaces only its own tags.
+    await repository.replaceTags("kb-1", ["strategie"], "AI");
+    expect(await tagsOf("kb-1")).toEqual(["finale:USER", "ouverture:USER", "strategie:AI"]);
+  });
+
+  it("makes a member's list authoritative: model tags kept are taken over, others dropped", async () => {
+    await repository.replaceTags("kb-2", ["regles"], "USER");
+    await repository.replaceTags("kb-2", ["arbitrage", "pendule"], "AI");
+
+    await repository.replaceTags("kb-2", ["pendule"], "USER");
+
+    expect(await tagsOf("kb-2")).toEqual(["pendule:USER"]);
+  });
+
+  it("pins and retags in one transaction: invalid tags leave the message unpinned", async () => {
+    await expect(
+      repository.setPinned("kb-3", true, ["a", "b", "c", "d", "e", "f"]),
+    ).rejects.toThrow(RangeError);
+    expect((await repository.findById("kb-3"))?.pinnedAt).toBeNull();
+
+    await repository.setPinned("kb-3", true, ["#Règles"]);
+    const message = await repository.findById("kb-3");
+    expect(message?.pinnedAt).toBeInstanceOf(Date);
+    expect(await tagsOf("kb-3")).toEqual(["règles:USER"]);
+  });
+
+  it("enforces the tag limits on a model's tags too", async () => {
+    await expect(repository.replaceTags("kb-3", ["x".repeat(31)], "AI")).rejects.toThrow(
+      RangeError,
+    );
+  });
+
+  it("ignores unpinning a message deleted meanwhile", async () => {
+    await expect(repository.setPinned("deleted", false)).resolves.toBeUndefined();
+  });
+});
+
 describe("MessageRepository.getActivity (PostgreSQL)", () => {
   beforeAll(async () => {
     await database.user.createMany({
@@ -89,18 +186,6 @@ describe("MessageRepository.getActivity (PostgreSQL)", () => {
     // On each side of the window start (timestamps are stored to the millisecond).
     await post("limite-general", "alice", SINCE);
     await post("limite-general", "bob", new Date(SINCE.getTime() - 1));
-  });
-
-  afterAll(async () => {
-    // Children first, as in Prisma's integration testing guide.
-    await database.$transaction([
-      database.message.deleteMany(),
-      database.subGroup.deleteMany(),
-      database.communityMember.deleteMany(),
-      database.community.deleteMany(),
-      database.user.deleteMany(),
-    ]);
-    await database.$disconnect();
   });
 
   const getActivity = () =>

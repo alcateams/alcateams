@@ -1,9 +1,13 @@
 import { type Request, type Response } from "express";
 import { ListMyCommunitiesUseCase } from "./list-my-communities.use-case";
 import { CommunityRepository } from "../../database/community.repository";
+import { JoinRequestRepository } from "../../database/join-request.repository";
 import { toCommunityWithRoleResponse } from "../../community.response";
 
-const listMyCommunitiesUseCase = new ListMyCommunitiesUseCase(new CommunityRepository());
+const listMyCommunitiesUseCase = new ListMyCommunitiesUseCase(
+  new CommunityRepository(),
+  new JoinRequestRepository(),
+);
 
 export const listMyCommunitiesHandler = async (req: Request, res: Response) => {
   // `requireAuth` guarantees `identityId` is set; guard defensively in case it is mounted without it.

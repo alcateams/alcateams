@@ -32,6 +32,7 @@ import { useCurrentUser } from '@/features/auth/api/current-user'
 import { useChangeMemberRole } from '../api/change-member-role'
 import { useCommunityMembers } from '../api/get-community-members'
 import { ASSIGNABLE_ROLES, ROLE_LABELS, roleBadgeVariant } from '../role-labels'
+import { CommunityJoinRequests } from './community-join-requests'
 import { CommunityMemberProfileDialog } from './community-member-profile-dialog'
 
 type CommunityMembersSheetProps = {
@@ -39,6 +40,8 @@ type CommunityMembersSheetProps = {
   communityName: string
   /** Whether the current user may assign roles (only a MODERATOR can). */
   canManage: boolean
+  /** Whether the community is private, i.e. joined through requests that moderators decide. */
+  isPrivate: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
 }
@@ -47,6 +50,7 @@ export function CommunityMembersSheet({
   communityId,
   communityName,
   canManage,
+  isPrivate,
   open,
   onOpenChange,
 }: CommunityMembersSheetProps) {
@@ -88,7 +92,10 @@ export function CommunityMembersSheet({
           </SheetDescription>
         </SheetHeader>
 
-        <div className='flex-1 overflow-auto px-4'>
+        <div className='flex-1 space-y-6 overflow-auto px-4'>
+          {isPrivate && (
+            <CommunityJoinRequests communityId={communityId} enabled={open} />
+          )}
           {isLoading && (
             <p className='text-muted-foreground'>Chargement des membres…</p>
           )}

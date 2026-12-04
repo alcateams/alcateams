@@ -31,8 +31,12 @@ export type Community = {
   subGroups: SubGroup[]
   // Role the current user holds in this community, returned by `GET /communities/me`.
   myRole: CommunityRole
+  // Requests to join awaiting a decision, returned by `GET /communities/me` (0 for a plain member).
+  pendingJoinRequestCount: number
 }
 
+/** A sub-group as seen by the current user; `joined` is always true for `GENERAL`. */
+export type SubGroupDetails = SubGroup & { joined: boolean }
 export type CommunityMember = {
   userId: string
   email: string
@@ -47,12 +51,29 @@ export type CommunityMemberProfile = CommunityMember & {
   warningCount: number
 }
 
+/** A user's pending request to join a private community, listed to its moderators. */
+export type JoinRequest = {
+  userId: string
+  email: string
+  pseudo: string
+  requestedAt: string
+}
+
+export type JoinRequestDecision = 'ACCEPTED' | 'REJECTED'
+
+export type NotificationType =
+  | 'ROLE_CHANGED'
+  | 'WARNING'
+  | 'JOIN_REQUEST_RECEIVED'
+  | 'JOIN_REQUEST_ACCEPTED'
+  | 'JOIN_REQUEST_REJECTED'
+
 export type Notification = {
   id: string
-  type: 'ROLE_CHANGED' | 'WARNING'
+  type: NotificationType
   communityId: string
   communityName: string
-  /** Set only for ROLE_CHANGED; null for WARNING. */
+  /** The new role, for `ROLE_CHANGED` only; null otherwise. */
   role: CommunityRole | null
   read: boolean
   createdAt: string
@@ -71,19 +92,45 @@ export type CommunityPreviewStats = {
 
 export type CommunitySearchResult = Community & {
   stats: CommunityPreviewStats
+  /** Whether the current user awaits a decision on their request to join it. */
+  hasPendingJoinRequest: boolean
 }
 
-export type CommunityDetails = Community & {
+export type CommunityDetails = Omit<Community, 'subGroups'> & {
+  subGroups: SubGroupDetails[]
   /** The current user's role in the community. */
   role: CommunityRole
   memberCount: number
 }
+
+/** Who set a tag: a member, or a model tagging messages automatically. */
+export type TagSource = 'USER' | 'AI'
+
+export type MessageTag = { name: string; source: TagSource }
 
 export type Message = {
   id: string
   text: string
   author: { id: string; pseudo: string }
   createdAt: string
+  /** Pinned messages make up the community's knowledge base. */
+  pinnedAt: string | null
+  tags: MessageTag[]
+}
+
+/** A pinned message, as listed in the community's knowledge base. */
+export type KnowledgeEntry = Message & {
+  subGroup: { id: string; name: string }
+}
+
+/** A question/answer pair of a community's FAQ, written by its moderators (or a model). */
+export type FaqEntry = {
+  id: string
+  question: string
+  answer: string
+  source: TagSource
+  createdAt: string
+  updatedAt: string
 }
 
 export type MessagePage = {

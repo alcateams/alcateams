@@ -1,8 +1,11 @@
 import { vi } from "vitest";
 import type { AdminSessionPort } from "../../auth/admin-session.port";
 import { Community } from "../domain/community.entity";
+import type { FaqEntryProps } from "../domain/faq.types";
 import type { MessageProps } from "../domain/message.types";
 import type { CommunityRepositoryPort } from "../database/community.repository.port";
+import type { FaqRepositoryPort } from "../database/faq.repository.port";
+import type { JoinRequestRepositoryPort } from "../database/join-request.repository.port";
 import type { MessageRepositoryPort } from "../database/message.repository.port";
 import type { CommunityProviderPort } from "../provider/community-provider.port";
 import type { MessageIndexerPort } from "../provider/message-indexer.port";
@@ -48,7 +51,23 @@ export const makeCommunityRepository = () =>
     removeMember: vi.fn<CommunityRepositoryPort["removeMember"]>(async () => {}),
     changeRoleAndNotify: vi.fn<CommunityRepositoryPort["changeRoleAndNotify"]>(async () => {}),
     addSubGroup: vi.fn<CommunityRepositoryPort["addSubGroup"]>(),
+    addSubGroupMember: vi.fn<CommunityRepositoryPort["addSubGroupMember"]>(async () => {}),
+    isSubGroupMember: vi.fn<CommunityRepositoryPort["isSubGroupMember"]>(async () => true),
+    listJoinedSubGroupIds: vi.fn<CommunityRepositoryPort["listJoinedSubGroupIds"]>(async () => []),
   }) satisfies CommunityRepositoryPort;
+
+export const makeJoinRequestRepository = () =>
+  ({
+    createAndNotifyModerators: vi.fn<JoinRequestRepositoryPort["createAndNotifyModerators"]>(
+      async () => {},
+    ),
+    listPending: vi.fn<JoinRequestRepositoryPort["listPending"]>(async () => []),
+    findPendingCommunityIds: vi.fn<JoinRequestRepositoryPort["findPendingCommunityIds"]>(
+      async () => new Set(),
+    ),
+    countPending: vi.fn<JoinRequestRepositoryPort["countPending"]>(async () => new Map()),
+    decideAndNotify: vi.fn<JoinRequestRepositoryPort["decideAndNotify"]>(async () => {}),
+  }) satisfies JoinRequestRepositoryPort;
 
 export const makeMessage = (overrides: Partial<MessageProps> = {}): MessageProps => ({
   id: "message-1",
@@ -58,6 +77,8 @@ export const makeMessage = (overrides: Partial<MessageProps> = {}): MessageProps
   text: "Bonjour",
   rainbowSyncStatus: "PENDING",
   createdAt: new Date("2026-10-23T10:00:00Z"),
+  pinnedAt: null,
+  tags: [],
   ...overrides,
 });
 
@@ -70,7 +91,34 @@ export const makeMessageRepository = () =>
     })),
     updateRainbowSync: vi.fn<MessageRepositoryPort["updateRainbowSync"]>(async () => {}),
     getActivity: vi.fn<MessageRepositoryPort["getActivity"]>(async () => new Map()),
+    findById: vi.fn<MessageRepositoryPort["findById"]>(async (id) => makeMessage({ id })),
+    setPinned: vi.fn<MessageRepositoryPort["setPinned"]>(async () => {}),
+    replaceTags: vi.fn<MessageRepositoryPort["replaceTags"]>(async () => {}),
+    listPinned: vi.fn<MessageRepositoryPort["listPinned"]>(async () => []),
   }) satisfies MessageRepositoryPort;
+
+export const makeFaqEntry = (overrides: Partial<FaqEntryProps> = {}): FaqEntryProps => ({
+  id: "faq-1",
+  communityId: "community-1",
+  question: "Comment roque-t-on ?",
+  answer: "Le roi se déplace de deux cases vers la tour.",
+  source: "USER",
+  createdAt: new Date("2026-10-23T10:00:00Z"),
+  updatedAt: new Date("2026-10-23T10:00:00Z"),
+  ...overrides,
+});
+
+export const makeFaqRepository = () =>
+  ({
+    list: vi.fn<FaqRepositoryPort["list"]>(async () => []),
+    create: vi.fn<FaqRepositoryPort["create"]>(async (communityId, content, source) =>
+      makeFaqEntry({ communityId, ...content, source }),
+    ),
+    update: vi.fn<FaqRepositoryPort["update"]>(async (communityId, id, content, source) =>
+      makeFaqEntry({ id, communityId, ...content, source }),
+    ),
+    delete: vi.fn<FaqRepositoryPort["delete"]>(async () => true),
+  }) satisfies FaqRepositoryPort;
 
 export const makeMessagingProvider = () =>
   ({

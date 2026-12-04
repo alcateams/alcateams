@@ -1,13 +1,17 @@
 import type { Community } from "./domain/community.entity";
-import type { CommunityWithRole } from "./database/community.repository.port";
+import type { FaqEntryProps } from "./domain/faq.types";
 import type {
   CommunityMemberDetails,
   CommunityMemberProfile,
   CommunityRole,
   SubGroupKind,
+  SubGroupProps,
 } from "./domain/community.types";
-import type { MessageProps } from "./domain/message.types";
+import type { JoinRequestDetails } from "./domain/join-request.types";
+import type { MessageProps, MessageTag, TagSource } from "./domain/message.types";
 import type { SnippetPart } from "./provider/message-search.port";
+import type { KnowledgeEntry } from "./queries/list-knowledge/list-knowledge.use-case";
+import type { MyCommunity } from "./queries/list-my-communities/list-my-communities.use-case";
 import type { CommunitySearchResult } from "./queries/search-communities/search-communities.use-case";
 import type { MessageSearchPage } from "./queries/search-messages/search-messages.use-case";
 
@@ -28,6 +32,8 @@ export interface CommunityResponse {
 
 export interface CommunityWithRoleResponse extends CommunityResponse {
   myRole: CommunityRole;
+  /** Pending join requests, only counted for the communities the caller moderates. */
+  pendingJoinRequestCount: number;
 }
 
 export interface CommunityMemberResponse {
@@ -45,6 +51,7 @@ export interface CommunityMemberProfileResponse extends CommunityMemberResponse 
 }
 
 export interface CommunityDetailsResponse extends CommunityResponse {
+  subGroups: (SubGroupResponse & { joined: boolean })[];
   /** The caller's role in the community. */
   role: CommunityRole;
   memberCount: number;
@@ -59,6 +66,15 @@ export interface CommunityActivityStatsResponse {
 
 export interface CommunitySearchResultResponse extends CommunityResponse {
   stats: CommunityActivityStatsResponse;
+  /** Whether the caller already asked to join this (private) community and awaits a decision. */
+  hasPendingJoinRequest: boolean;
+}
+
+export interface JoinRequestResponse {
+  userId: string;
+  email: string;
+  pseudo: string;
+  requestedAt: string;
 }
 
 export interface MessageResponse {
@@ -66,6 +82,16 @@ export interface MessageResponse {
   text: string;
   author: { id: string; pseudo: string };
   createdAt: string;
+  pinnedAt: string | null;
+  tags: MessageTag[];
+}
+
+export interface KnowledgeEntryResponse extends MessageResponse {
+  subGroup: { id: string; name: string };
+}
+
+export function toSubGroupResponse(subGroup: SubGroupProps): SubGroupResponse {
+  return { id: subGroup.id, name: subGroup.name, theme: subGroup.theme, kind: subGroup.kind };
 }
 
 /** Maps a domain community to the shape exposed over the HTTP API (no internal fields leaked). */
@@ -75,20 +101,16 @@ export function toCommunityResponse(community: Community): CommunityResponse {
     name: community.name,
     description: community.description,
     isPrivate: community.isPrivate,
-    subGroups: community.subGroups.map((subGroup) => ({
-      id: subGroup.id,
-      name: subGroup.name,
-      theme: subGroup.theme,
-      kind: subGroup.kind,
-    })),
+    subGroups: community.subGroups.map(toSubGroupResponse),
   };
 }
 
 /** Maps a community the caller belongs to, exposing the role the caller holds in it. */
-export function toCommunityWithRoleResponse(entry: CommunityWithRole): CommunityWithRoleResponse {
+export function toCommunityWithRoleResponse(entry: MyCommunity): CommunityWithRoleResponse {
   return {
     ...toCommunityResponse(entry.community),
     myRole: entry.myRole,
+    pendingJoinRequestCount: entry.pendingJoinRequestCount,
   };
 }
 
@@ -118,17 +140,28 @@ export function toCommunityMemberProfileResponse(
 export function toCommunityDetailsResponse(
   community: Community,
   role: CommunityRole,
+  joinedSubGroupIds: string[],
   memberCount: number,
 ): CommunityDetailsResponse {
-  return { ...toCommunityResponse(community), role, memberCount };
+  return {
+    ...toCommunityResponse(community),
+    subGroups: community.subGroups.map((subGroup) => ({
+      ...toSubGroupResponse(subGroup),
+      joined: joinedSubGroupIds.includes(subGroup.id),
+    })),
+    role,
+    memberCount,
+  };
 }
 
 export function toCommunitySearchResultResponse({
   community,
   stats,
+  hasPendingJoinRequest,
 }: CommunitySearchResult): CommunitySearchResultResponse {
   return {
     ...toCommunityResponse(community),
+    hasPendingJoinRequest,
     stats: {
       memberCount: stats.memberCount,
       activeMemberCount: stats.activeMemberCount,
@@ -138,12 +171,51 @@ export function toCommunitySearchResultResponse({
   };
 }
 
+/** Maps a pending join request to the shape exposed to moderators over the HTTP API. */
+export function toJoinRequestResponse(request: JoinRequestDetails): JoinRequestResponse {
+  return {
+    userId: request.userId,
+    email: request.email,
+    pseudo: request.pseudo,
+    requestedAt: request.requestedAt.toISOString(),
+  };
+}
+
 export function toMessageResponse(message: MessageProps): MessageResponse {
   return {
     id: message.id,
     text: message.text,
     author: { id: message.authorId, pseudo: message.authorPseudo },
     createdAt: message.createdAt.toISOString(),
+    pinnedAt: message.pinnedAt?.toISOString() ?? null,
+    tags: message.tags,
+  };
+}
+
+export function toKnowledgeEntryResponse(entry: KnowledgeEntry): KnowledgeEntryResponse {
+  return {
+    ...toMessageResponse(entry),
+    subGroup: { id: entry.subGroupId, name: entry.subGroupName },
+  };
+}
+
+export interface FaqEntryResponse {
+  id: string;
+  question: string;
+  answer: string;
+  source: TagSource;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function toFaqEntryResponse(entry: FaqEntryProps): FaqEntryResponse {
+  return {
+    id: entry.id,
+    question: entry.question,
+    answer: entry.answer,
+    source: entry.source,
+    createdAt: entry.createdAt.toISOString(),
+    updatedAt: entry.updatedAt.toISOString(),
   };
 }
 

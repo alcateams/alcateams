@@ -1,7 +1,6 @@
-import { SubGroupNotFoundError } from "../../domain/community.errors";
 import type { CommunityRepositoryPort } from "../../database/community.repository.port";
 import type { MessagePage, MessageRepositoryPort } from "../../database/message.repository.port";
-import { loadCommunityForMember } from "../../services/community-access";
+import { loadSubGroupForMember } from "../../services/community-access";
 
 interface ListMessagesInput {
   communityId: string;
@@ -17,14 +16,14 @@ export class ListMessagesUseCase {
     private readonly messageRepository: MessageRepositoryPort,
   ) {}
 
-  /** Returns a page of a channel's history, newest first. Members only. */
+  /** Returns a page of a channel's history, newest first. Sub-group members only. */
   async execute(input: ListMessagesInput): Promise<MessagePage> {
-    const { community } = await loadCommunityForMember(
+    await loadSubGroupForMember(
       this.communityRepository,
       input.communityId,
+      input.subGroupId,
       input.userId,
     );
-    if (!community.findSubGroup(input.subGroupId)) throw new SubGroupNotFoundError();
 
     return this.messageRepository.listBySubGroup(input.subGroupId, {
       before: input.before,

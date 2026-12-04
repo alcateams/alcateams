@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   makeCommunity,
   makeCommunityRepository,
+  makeJoinRequestRepository,
   makeMessageRepository,
 } from "../../testing/test-doubles";
 import { SearchCommunitiesUseCase } from "./search-communities.use-case";
@@ -25,7 +26,13 @@ const setup = () => {
   messages.getActivity.mockResolvedValue(
     new Map([["active", { messageCount: 142, activeMemberCount: 8, lastMessageAt: LAST_MESSAGE }]]),
   );
-  return { communities, messages, useCase: new SearchCommunitiesUseCase(communities, messages) };
+  const joinRequests = makeJoinRequestRepository();
+  return {
+    communities,
+    messages,
+    joinRequests,
+    useCase: new SearchCommunitiesUseCase(communities, messages, joinRequests),
+  };
 };
 
 describe("SearchCommunitiesUseCase", () => {
@@ -41,7 +48,7 @@ describe("SearchCommunitiesUseCase", () => {
   it("returns each matching community with its activity stats", async () => {
     const { useCase } = setup();
 
-    const [result] = await useCase.execute("photo");
+    const [result] = await useCase.execute("photo", "u1");
 
     expect(result?.community.id).toBe("active");
     expect(result?.stats).toEqual({
@@ -55,7 +62,7 @@ describe("SearchCommunitiesUseCase", () => {
   it("reports no activity for a community that has never had a message", async () => {
     const { useCase } = setup();
 
-    const [, silent] = await useCase.execute("photo");
+    const [, silent] = await useCase.execute("photo", "u1");
 
     expect(silent?.stats).toEqual({
       memberCount: 3,
@@ -70,7 +77,7 @@ describe("SearchCommunitiesUseCase", () => {
     // `countMembers` leaves out a community without any membership row.
     communities.countMembers.mockResolvedValue(new Map([["silent", 3]]));
 
-    const [active] = await useCase.execute("photo");
+    const [active] = await useCase.execute("photo", "u1");
 
     expect(active?.stats.memberCount).toBe(0);
   });
@@ -78,7 +85,7 @@ describe("SearchCommunitiesUseCase", () => {
   it("loads the stats of all results at once, over the last 30 days", async () => {
     const { communities, messages, useCase } = setup();
 
-    await useCase.execute("  photo  ");
+    await useCase.execute("  photo  ", "u1");
 
     expect(communities.search).toHaveBeenCalledWith("photo");
     expect(communities.countMembers).toHaveBeenCalledWith(["active", "silent"]);
@@ -91,7 +98,7 @@ describe("SearchCommunitiesUseCase", () => {
   it("does not search nor load stats for a blank term", async () => {
     const { communities, messages, useCase } = setup();
 
-    expect(await useCase.execute("   ")).toEqual([]);
+    expect(await useCase.execute("   ", "u1")).toEqual([]);
     expect(communities.search).not.toHaveBeenCalled();
     expect(messages.getActivity).not.toHaveBeenCalled();
   });
@@ -100,8 +107,23 @@ describe("SearchCommunitiesUseCase", () => {
     const { communities, messages, useCase } = setup();
     communities.search.mockResolvedValue([]);
 
-    expect(await useCase.execute("chess")).toEqual([]);
+    expect(await useCase.execute("chess", "u1")).toEqual([]);
     expect(communities.countMembers).not.toHaveBeenCalled();
     expect(messages.getActivity).not.toHaveBeenCalled();
+  });
+
+  it("flags the private communities the user already asked to join", async () => {
+    const { communities, joinRequests, useCase } = setup();
+    communities.search.mockResolvedValue([
+      makeCommunity({ id: "public", name: "Photo" }),
+      makeCommunity({ id: "asked", name: "Photo 2", isPrivate: true }),
+      makeCommunity({ id: "not-asked", name: "Photo 3", isPrivate: true }),
+    ]);
+    joinRequests.findPendingCommunityIds.mockResolvedValue(new Set(["asked"]));
+
+    const results = await useCase.execute("photo", "u1");
+
+    expect(joinRequests.findPendingCommunityIds).toHaveBeenCalledWith("u1", ["asked", "not-asked"]);
+    expect(results.map((result) => result.hasPendingJoinRequest)).toEqual([false, true, false]);
   });
 });

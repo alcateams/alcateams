@@ -39,6 +39,31 @@ describe("GetCommunityUseCase", () => {
     expect(provider.createBubble).not.toHaveBeenCalled();
   });
 
+  it("returns the sub-groups the caller joined", async () => {
+    const { repository, useCase } = setup();
+    repository.findMemberRole.mockResolvedValue("MEMBER");
+    repository.listJoinedSubGroupIds.mockResolvedValue(["s1"]);
+
+    const { joinedSubGroupIds } = await useCase.execute(input);
+
+    expect(joinedSubGroupIds).toEqual(["s1"]);
+    expect(repository.listJoinedSubGroupIds).toHaveBeenCalledWith("community-1", "u1");
+  });
+
+  it("reads the joined list after lazily creating the general channel", async () => {
+    const { repository, useCase } = setup(makeCommunity({ withGeneral: false }));
+    repository.findMemberRole.mockResolvedValue("MEMBER");
+    repository.addSubGroup.mockResolvedValue(makeCommunity());
+    repository.listJoinedSubGroupIds.mockResolvedValue(["general"]);
+    repository.countMembers.mockResolvedValue(new Map([["community-1", 1]]));
+
+    await useCase.execute(input);
+
+    expect(repository.listJoinedSubGroupIds.mock.invocationCallOrder[0]!).toBeGreaterThan(
+      repository.addSubGroup.mock.invocationCallOrder[0]!,
+    );
+  });
+
   it("returns the number of members of the community", async () => {
     const { repository, useCase } = setup();
     repository.findMemberRole.mockResolvedValue("MEMBER");
