@@ -12,6 +12,7 @@ import type {
   CommunityMemberDetails,
   CommunityRole,
   CreateSubGroupProps,
+  MemberActivity,
 } from "../domain/community.types";
 import { toEntity, toPersistence } from "./community.mapper";
 import type { CommunityRepositoryPort, CommunityWithRole } from "./community.repository.port";
@@ -135,6 +136,52 @@ export class CommunityRepository implements CommunityRepositoryPort {
       role: record.role,
       joinedAt: record.joinedAt,
     }));
+  }
+
+  async findMemberDetails(
+    communityId: string,
+    userId: string,
+  ): Promise<CommunityMemberDetails | null> {
+    const record = await database.communityMember.findUnique({
+      where: { communityId_userId: { communityId, userId } },
+      include: { user: { select: { email: true, pseudo: true } } },
+    });
+    if (!record) return null;
+    return {
+      userId: record.userId,
+      email: record.user.email,
+      pseudo: record.user.pseudo,
+      role: record.role,
+      joinedAt: record.joinedAt,
+    };
+  }
+
+  async getMemberActivity(communityId: string, userId: string): Promise<MemberActivity> {
+    const where = { authorId: userId, subGroup: { communityId } };
+    const [messageCount, lastMessage] = await Promise.all([
+      database.message.count({ where }),
+      database.message.findFirst({
+        where,
+        orderBy: { createdAt: "desc" },
+        select: { createdAt: true },
+      }),
+    ]);
+    return { messageCount, lastMessageAt: lastMessage?.createdAt ?? null };
+  }
+
+  async countWarnings(communityId: string, userId: string): Promise<number> {
+    return database.warning.count({ where: { communityId, userId } });
+  }
+
+  async warnMember(communityId: string, userId: string, issuedById: string): Promise<void> {
+    // The warning and its notification are written in one transaction: a warned member is never
+    // left without the notification, nor notified for a warning that was not recorded.
+    await database.$transaction([
+      database.warning.create({ data: { communityId, userId, issuedById } }),
+      database.notification.create({
+        data: { userId, type: "WARNING", communityId },
+      }),
+    ]);
   }
 
   async countModerators(communityId: string): Promise<number> {

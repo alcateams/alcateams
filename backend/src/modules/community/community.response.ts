@@ -1,6 +1,11 @@
 import type { Community } from "./domain/community.entity";
 import type { CommunityWithRole } from "./database/community.repository.port";
-import type { CommunityMemberDetails, CommunityRole, SubGroupKind } from "./domain/community.types";
+import type {
+  CommunityMemberDetails,
+  CommunityMemberProfile,
+  CommunityRole,
+  SubGroupKind,
+} from "./domain/community.types";
 import type { MessageProps } from "./domain/message.types";
 import type { SnippetPart } from "./provider/message-search.port";
 import type { CommunitySearchResult } from "./queries/search-communities/search-communities.use-case";
@@ -31,6 +36,12 @@ export interface CommunityMemberResponse {
   pseudo: string;
   role: CommunityRole;
   joinedAt: string;
+}
+
+export interface CommunityMemberProfileResponse extends CommunityMemberResponse {
+  messageCount: number;
+  lastMessageAt: string | null;
+  warningCount: number;
 }
 
 export interface CommunityDetailsResponse extends CommunityResponse {
@@ -89,6 +100,18 @@ export function toCommunityMemberResponse(member: CommunityMemberDetails): Commu
     pseudo: member.pseudo,
     role: member.role,
     joinedAt: member.joinedAt.toISOString(),
+  };
+}
+
+/** Maps a member's full profile (identity + activity + warnings) for the moderator view. */
+export function toCommunityMemberProfileResponse(
+  profile: CommunityMemberProfile,
+): CommunityMemberProfileResponse {
+  return {
+    ...toCommunityMemberResponse(profile),
+    messageCount: profile.messageCount,
+    lastMessageAt: profile.lastMessageAt?.toISOString() ?? null,
+    warningCount: profile.warningCount,
   };
 }
 

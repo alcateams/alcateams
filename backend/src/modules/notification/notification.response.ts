@@ -6,7 +6,8 @@ export interface NotificationResponse {
   type: NotificationType;
   communityId: string;
   communityName: string;
-  role: CommunityRole;
+  /** Set only for `ROLE_CHANGED`; `null` for `WARNING`. */
+  role: CommunityRole | null;
   read: boolean;
   createdAt: string;
 }

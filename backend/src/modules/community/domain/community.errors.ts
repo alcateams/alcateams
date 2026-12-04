@@ -54,6 +54,13 @@ export class CannotEditOwnRoleError extends Error {
   }
 }
 
+export class CannotWarnSelfError extends Error {
+  constructor() {
+    super("Vous ne pouvez pas vous donner un avertissement à vous-même");
+    this.name = "CannotWarnSelfError";
+  }
+}
+
 export class LastModeratorError extends Error {
   constructor() {
     super(

@@ -46,11 +46,23 @@ export function CommunityNotifications() {
                 key={notification.id}
                 className='px-2 py-2 text-sm hover:bg-accent'
               >
-                Vous êtes maintenant{' '}
-                <span className='font-medium'>
-                  {ROLE_LABELS[notification.role].toLowerCase()}
-                </span>{' '}
-                de « {notification.communityName} ».
+                {notification.type === 'WARNING' ? (
+                  <>
+                    Vous avez reçu un{' '}
+                    <span className='font-medium'>avertissement</span> dans «{' '}
+                    {notification.communityName} ».
+                  </>
+                ) : (
+                  <>
+                    Vous êtes maintenant{' '}
+                    <span className='font-medium'>
+                      {notification.role
+                        ? ROLE_LABELS[notification.role].toLowerCase()
+                        : 'membre'}
+                    </span>{' '}
+                    de « {notification.communityName} ».
+                  </>
+                )}
               </li>
             ))}
           </ul>

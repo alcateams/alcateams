@@ -41,12 +41,19 @@ export type CommunityMember = {
   joinedAt: string
 }
 
+export type CommunityMemberProfile = CommunityMember & {
+  messageCount: number
+  lastMessageAt: string | null
+  warningCount: number
+}
+
 export type Notification = {
   id: string
-  type: 'ROLE_CHANGED'
+  type: 'ROLE_CHANGED' | 'WARNING'
   communityId: string
   communityName: string
-  role: CommunityRole
+  /** Set only for ROLE_CHANGED; null for WARNING. */
+  role: CommunityRole | null
   read: boolean
   createdAt: string
 }

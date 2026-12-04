@@ -6,7 +6,9 @@ import { createCommunityHandler } from "./commands/create-community/create-commu
 import { joinCommunityHandler } from "./commands/join-community/join-community.http.controller";
 import { leaveCommunityHandler } from "./commands/leave-community/leave-community.http.controller";
 import { sendMessageHandler } from "./commands/send-message/send-message.http.controller";
+import { warnMemberHandler } from "./commands/warn-member/warn-member.http.controller";
 import { getCommunityHandler } from "./queries/get-community/get-community.http.controller";
+import { getMemberHandler } from "./queries/get-member/get-member.http.controller";
 import { listMembersHandler } from "./queries/list-members/list-members.http.controller";
 import { listMessagesHandler } from "./queries/list-messages/list-messages.http.controller";
 import { listMyCommunitiesHandler } from "./queries/list-my-communities/list-my-communities.http.controller";
@@ -25,10 +27,16 @@ communityRouter.post("/:id/join", requireAuth(identityProvider), joinCommunityHa
 communityRouter.post("/:id/leave", requireAuth(identityProvider), leaveCommunityHandler);
 communityRouter.get("/:id", requireAuth(identityProvider), getCommunityHandler);
 communityRouter.get("/:id/members", requireAuth(identityProvider), listMembersHandler);
+communityRouter.get("/:id/members/:userId", requireAuth(identityProvider), getMemberHandler);
 communityRouter.patch(
   "/:id/members/:userId/role",
   requireAuth(identityProvider),
   changeMemberRoleHandler,
+);
+communityRouter.post(
+  "/:id/members/:userId/warnings",
+  requireAuth(identityProvider),
+  warnMemberHandler,
 );
 communityRouter.get(
   "/:id/subgroups/:subGroupId/messages",
