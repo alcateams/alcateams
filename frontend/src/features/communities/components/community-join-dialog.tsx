@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react'
 import { type CommunitySearchResult } from '@/types/api'
-import { Check, Hash, LockKeyhole, Search as SearchIcon } from 'lucide-react'
+import {
+  Check,
+  Clock,
+  Hash,
+  LockKeyhole,
+  Search as SearchIcon,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { handleServerError } from '@/lib/handle-server-error'
 import { Button } from '@/components/ui/button'
@@ -14,6 +20,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { useMyCommunities } from '../api/get-my-communities'
 import { useJoinCommunity } from '../api/join-community'
+import { useRequestToJoin } from '../api/request-to-join'
 import {
   MIN_SEARCH_LENGTH,
   useSearchCommunities,
@@ -60,8 +67,22 @@ export function CommunityJoinDialog({
     },
   })
 
-  const handleJoin = (communityId: string) => {
-    joinCommunity.mutate(communityId, {
+  const requestToJoin = useRequestToJoin()
+
+  const handleJoin = (community: CommunitySearchResult) => {
+    // A private community can't be joined directly: ask its moderators instead.
+    if (community.isPrivate) {
+      requestToJoin.mutate(community.id, {
+        onSuccess: () => {
+          toast.success(
+            `Demande envoyée : les modérateurs de « ${community.name} » vont l'examiner`
+          )
+        },
+        onError: handleServerError,
+      })
+      return
+    }
+    joinCommunity.mutate(community.id, {
       onError: handleServerError,
     })
   }
@@ -85,7 +106,8 @@ export function CommunityJoinDialog({
           </DialogTitle>
           <DialogDescription>
             Recherchez une communauté par son nom, puis rejoignez-la pour
-            accéder à ses échanges.
+            accéder à ses échanges. Une communauté privée se rejoint sur
+            demande, acceptée par un modérateur.
           </DialogDescription>
         </DialogHeader>
 
@@ -124,10 +146,12 @@ export function CommunityJoinDialog({
                 community={community}
                 isMember={joinedIds.has(community.id)}
                 isJoining={
-                  joinCommunity.isPending &&
-                  joinCommunity.variables === community.id
+                  (joinCommunity.isPending &&
+                    joinCommunity.variables === community.id) ||
+                  (requestToJoin.isPending &&
+                    requestToJoin.variables === community.id)
                 }
-                onJoin={() => handleJoin(community.id)}
+                onJoin={() => handleJoin(community)}
               />
             ))}
         </div>
@@ -178,9 +202,18 @@ function CommunityResult({
           <Button variant='outline' size='sm' disabled className='shrink-0'>
             <Check /> Déjà membre
           </Button>
-        ) : community.isPrivate ? (
+        ) : community.hasPendingJoinRequest ? (
           <Button variant='outline' size='sm' disabled className='shrink-0'>
-            <LockKeyhole /> Privée
+            <Clock /> Demande envoyée
+          </Button>
+        ) : community.isPrivate ? (
+          <Button
+            size='sm'
+            className='shrink-0'
+            onClick={onJoin}
+            disabled={isJoining}
+          >
+            <LockKeyhole /> Demander l'accès
           </Button>
         ) : (
           <Button

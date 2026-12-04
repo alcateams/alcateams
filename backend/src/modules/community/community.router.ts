@@ -3,10 +3,13 @@ import { RainbowIdentityProvider } from "../auth/rainbow-identity-provider.adapt
 import { requireAuth } from "../auth/require-auth.middleware";
 import { changeMemberRoleHandler } from "./commands/change-member-role/change-member-role.http.controller";
 import { createCommunityHandler } from "./commands/create-community/create-community.http.controller";
+import { decideJoinRequestHandler } from "./commands/decide-join-request/decide-join-request.http.controller";
 import { joinCommunityHandler } from "./commands/join-community/join-community.http.controller";
 import { leaveCommunityHandler } from "./commands/leave-community/leave-community.http.controller";
+import { requestToJoinHandler } from "./commands/request-to-join/request-to-join.http.controller";
 import { sendMessageHandler } from "./commands/send-message/send-message.http.controller";
 import { getCommunityHandler } from "./queries/get-community/get-community.http.controller";
+import { listJoinRequestsHandler } from "./queries/list-join-requests/list-join-requests.http.controller";
 import { listMembersHandler } from "./queries/list-members/list-members.http.controller";
 import { listMessagesHandler } from "./queries/list-messages/list-messages.http.controller";
 import { listMyCommunitiesHandler } from "./queries/list-my-communities/list-my-communities.http.controller";
@@ -23,6 +26,13 @@ communityRouter.get("/me", requireAuth(identityProvider), listMyCommunitiesHandl
 communityRouter.get("/search", requireAuth(identityProvider), searchCommunitiesHandler);
 communityRouter.post("/:id/join", requireAuth(identityProvider), joinCommunityHandler);
 communityRouter.post("/:id/leave", requireAuth(identityProvider), leaveCommunityHandler);
+communityRouter.post("/:id/join-requests", requireAuth(identityProvider), requestToJoinHandler);
+communityRouter.get("/:id/join-requests", requireAuth(identityProvider), listJoinRequestsHandler);
+communityRouter.patch(
+  "/:id/join-requests/:userId",
+  requireAuth(identityProvider),
+  decideJoinRequestHandler,
+);
 communityRouter.get("/:id", requireAuth(identityProvider), getCommunityHandler);
 communityRouter.get("/:id/members", requireAuth(identityProvider), listMembersHandler);
 communityRouter.patch(

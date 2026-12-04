@@ -31,6 +31,8 @@ export type Community = {
   subGroups: SubGroup[]
   // Role the current user holds in this community, returned by `GET /communities/me`.
   myRole: CommunityRole
+  // Requests to join awaiting a decision, returned by `GET /communities/me` (0 for a plain member).
+  pendingJoinRequestCount: number
 }
 
 export type CommunityMember = {
@@ -41,12 +43,29 @@ export type CommunityMember = {
   joinedAt: string
 }
 
+/** A user's pending request to join a private community, listed to its moderators. */
+export type JoinRequest = {
+  userId: string
+  email: string
+  pseudo: string
+  requestedAt: string
+}
+
+export type JoinRequestDecision = 'ACCEPTED' | 'REJECTED'
+
+export type NotificationType =
+  | 'ROLE_CHANGED'
+  | 'JOIN_REQUEST_RECEIVED'
+  | 'JOIN_REQUEST_ACCEPTED'
+  | 'JOIN_REQUEST_REJECTED'
+
 export type Notification = {
   id: string
-  type: 'ROLE_CHANGED'
+  type: NotificationType
   communityId: string
   communityName: string
-  role: CommunityRole
+  /** The new role, for `ROLE_CHANGED` only. */
+  role: CommunityRole | null
   read: boolean
   createdAt: string
 }
@@ -64,6 +83,8 @@ export type CommunityPreviewStats = {
 
 export type CommunitySearchResult = Community & {
   stats: CommunityPreviewStats
+  /** Whether the current user awaits a decision on their request to join it. */
+  hasPendingJoinRequest: boolean
 }
 
 export type CommunityDetails = Community & {

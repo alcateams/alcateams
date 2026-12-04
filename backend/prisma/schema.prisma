@@ -11,16 +11,17 @@ datasource db {
 }
 
 model User {
-  id            String            @id
-  email         String            @unique
-  pseudo        String            @unique
+  id            String                 @id
+  email         String                 @unique
+  pseudo        String                 @unique
   bio           String?
-  urls          String[]          @default([])
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
+  urls          String[]               @default([])
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
   communities   CommunityMember[]
   notifications Notification[]
   messages      Message[]
+  joinRequests  CommunityJoinRequest[]
 }
 
 enum CommunityRole {
@@ -30,19 +31,25 @@ enum CommunityRole {
 }
 
 model Community {
-  id            String            @id @default(uuid())
-  name          String            @unique
+  id            String                 @id @default(uuid())
+  name          String                 @unique
   description   String
-  isPrivate     Boolean           @default(false)
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
+  isPrivate     Boolean                @default(false)
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
   subGroups     SubGroup[]
   members       CommunityMember[]
   notifications Notification[]
+  joinRequests  CommunityJoinRequest[]
 }
 
 enum NotificationType {
   ROLE_CHANGED
+  // US-027: sent to the moderators of a private community when a user asks to join it.
+  JOIN_REQUEST_RECEIVED
+  // US-027: sent to the requester once a moderator decided on their request.
+  JOIN_REQUEST_ACCEPTED
+  JOIN_REQUEST_REJECTED
 }
 
 // A notification addressed to a single user, retrievable through `GET /api/notifications`.
@@ -52,7 +59,7 @@ model Notification {
   userId      String
   type        NotificationType
   communityId String
-  role        CommunityRole // the new role assigned to the member
+  role        CommunityRole? // the new role assigned to the member (`ROLE_CHANGED` only)
   read        Boolean          @default(false)
   createdAt   DateTime         @default(now())
   user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -93,6 +100,27 @@ model CommunityMember {
   user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([communityId, userId])
+}
+
+enum JoinRequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+// A user's request to join a private community (US-027), decided by one of its moderators.
+// One row per user and community: asking again after a decision puts it back to `PENDING`.
+model CommunityJoinRequest {
+  communityId String
+  userId      String
+  status      JoinRequestStatus @default(PENDING)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  community   Community         @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([communityId, userId])
+  @@index([communityId, status])
 }
 
 enum RainbowSyncStatus {
