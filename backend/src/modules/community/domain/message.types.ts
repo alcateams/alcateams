@@ -35,6 +35,15 @@ export function normalizeTags(tags: string[]): string[] {
   return [...new Set(names.filter(Boolean))].sort();
 }
 
+/** Normalizes the tags and enforces the limits, whatever sets them. Throws a `RangeError`. */
+export function validateTags(tags: string[]): string[] {
+  const names = normalizeTags(tags);
+  if (names.length > MAX_TAGS || names.some((tag) => tag.length > MAX_TAG_LENGTH)) {
+    throw new RangeError(`${MAX_TAGS} tags de ${MAX_TAG_LENGTH} caractères au maximum`);
+  }
+  return names;
+}
+
 export interface CreateMessageProps {
   subGroupId: string;
   authorId: string;

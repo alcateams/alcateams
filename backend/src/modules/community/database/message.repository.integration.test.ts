@@ -115,6 +115,28 @@ describe("MessageRepository pins and tags (PostgreSQL)", () => {
 
     expect(await tagsOf("kb-2")).toEqual(["pendule:USER"]);
   });
+
+  it("pins and retags in one transaction: invalid tags leave the message unpinned", async () => {
+    await expect(
+      repository.setPinned("kb-3", true, ["a", "b", "c", "d", "e", "f"]),
+    ).rejects.toThrow(RangeError);
+    expect((await repository.findById("kb-3"))?.pinnedAt).toBeNull();
+
+    await repository.setPinned("kb-3", true, ["#Règles"]);
+    const message = await repository.findById("kb-3");
+    expect(message?.pinnedAt).toBeInstanceOf(Date);
+    expect(await tagsOf("kb-3")).toEqual(["règles:USER"]);
+  });
+
+  it("enforces the tag limits on a model's tags too", async () => {
+    await expect(repository.replaceTags("kb-3", ["x".repeat(31)], "AI")).rejects.toThrow(
+      RangeError,
+    );
+  });
+
+  it("ignores unpinning a message deleted meanwhile", async () => {
+    await expect(repository.setPinned("deleted", false)).resolves.toBeUndefined();
+  });
 });
 
 describe("MessageRepository.getActivity (PostgreSQL)", () => {

@@ -112,7 +112,9 @@ export function CommunityPage() {
 
             <TabsContent
               value='channels'
-              className='flex min-h-0 flex-col gap-4 sm:flex-row sm:gap-6'
+              // Kept mounted while hidden, so an unsent draft survives a visit to the other tab.
+              forceMount
+              className='flex min-h-0 flex-col gap-4 data-[state=inactive]:hidden sm:flex-row sm:gap-6'
             >
               <ChannelList
                 channels={community.subGroups}

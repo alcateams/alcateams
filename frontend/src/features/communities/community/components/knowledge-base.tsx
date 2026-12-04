@@ -28,11 +28,13 @@ export function KnowledgeBase({
   className,
 }: KnowledgeBaseProps) {
   const { data: entries, isLoading, isError } = useKnowledge(communityId)
-  const [tag, setTag] = useState<string | null>(null)
+  const [selectedTag, setTag] = useState<string | null>(null)
   const [text, setText] = useState('')
   const [editing, setEditing] = useState<Message | null>(null)
 
   const tags = useMemo(() => countTags(entries ?? []), [entries])
+  // A tag whose last message got unpinned is gone: fall back to every message.
+  const tag = tags.some(([name]) => name === selectedTag) ? selectedTag : null
   const query = text.trim().toLowerCase()
   const visible = (entries ?? []).filter(
     (entry) =>

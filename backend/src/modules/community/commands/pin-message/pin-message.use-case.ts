@@ -42,8 +42,7 @@ export class PinMessageUseCase {
       throw new MessageNotFoundError();
     }
 
-    await this.messageRepository.setPinned(existing.id, input.pinned);
-    if (input.tags) await this.messageRepository.replaceTags(existing.id, input.tags, "USER");
+    await this.messageRepository.setPinned(existing.id, input.pinned, input.tags);
 
     const message = (await this.messageRepository.findById(existing.id)) ?? existing;
     // The index carries the tags (searchable): refresh it in the background.

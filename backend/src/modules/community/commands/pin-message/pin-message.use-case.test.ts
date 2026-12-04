@@ -35,8 +35,7 @@ describe("PinMessageUseCase", () => {
     const { message, indexing } = await useCase.execute({ ...input, tags: ["ouverture"] });
     await indexing;
 
-    expect(messages.setPinned).toHaveBeenCalledWith("message-1", true);
-    expect(messages.replaceTags).toHaveBeenCalledWith("message-1", ["ouverture"], "USER");
+    expect(messages.setPinned).toHaveBeenCalledWith("message-1", true, ["ouverture"]);
     expect(message).toBe(pinned);
     expect(indexer.index).toHaveBeenCalledWith([{ ...pinned, communityId: "community-1" }]);
   });
@@ -48,8 +47,7 @@ describe("PinMessageUseCase", () => {
     const { indexing } = await useCase.execute({ ...input, pinned: false });
     await expect(indexing).resolves.toBeUndefined();
 
-    expect(messages.setPinned).toHaveBeenCalledWith("message-1", false);
-    expect(messages.replaceTags).not.toHaveBeenCalled();
+    expect(messages.setPinned).toHaveBeenCalledWith("message-1", false, undefined);
   });
 
   it("rejects a message of another community", async () => {

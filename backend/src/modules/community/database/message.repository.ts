@@ -1,10 +1,11 @@
 import { Prisma } from "../../../generated/prisma/client";
 import { database } from "../../../lib/database";
-import type {
-  CreateMessageProps,
-  MessageProps,
-  RainbowSyncStatus,
-  TagSource,
+import {
+  type CreateMessageProps,
+  type MessageProps,
+  type RainbowSyncStatus,
+  type TagSource,
+  validateTags,
 } from "../domain/message.types";
 import type {
   CommunityMessageActivity,
@@ -43,6 +44,22 @@ function toProps(record: MessageRecord): MessageProps {
     pinnedAt: record.pinnedAt,
     tags: record.tags.map(({ tag, source }) => ({ name: tag, source })),
   };
+}
+
+/** Writes replacing the message's tags set by `source` (see `MessageRepositoryPort.replaceTags`). */
+function tagWrites(messageId: string, tags: string[], source: TagSource) {
+  // Enforced here too, so a caller skipping the HTTP validation (e.g. a model) can't bypass it.
+  const names = validateTags(tags);
+  return [
+    database.messageTag.deleteMany({
+      where: source === "USER" ? { messageId } : { messageId, source },
+    }),
+    // On a model's list, `skipDuplicates` leaves the tags a member already set untouched.
+    database.messageTag.createMany({
+      data: names.map((tag) => ({ messageId, tag, source })),
+      skipDuplicates: true,
+    }),
+  ];
 }
 
 export class MessageRepository implements MessageRepositoryPort {
@@ -101,28 +118,18 @@ export class MessageRepository implements MessageRepositoryPort {
     return record && toProps(record);
   }
 
-  async setPinned(messageId: string, pinned: boolean): Promise<void> {
-    if (pinned) {
-      await database.message.updateMany({
-        where: { id: messageId, pinnedAt: null },
-        data: { pinnedAt: new Date() },
-      });
-    } else {
-      await database.message.update({ where: { id: messageId }, data: { pinnedAt: null } });
-    }
+  async setPinned(messageId: string, pinned: boolean, tags?: string[]): Promise<void> {
+    // `updateMany` rather than `update`: a message deleted meanwhile is a no-op, not a P2025.
+    // Pinning an already pinned message keeps its original date.
+    const pin = database.message.updateMany({
+      where: pinned ? { id: messageId, pinnedAt: null } : { id: messageId },
+      data: { pinnedAt: pinned ? new Date() : null },
+    });
+    await database.$transaction([pin, ...(tags ? tagWrites(messageId, tags, "USER") : [])]);
   }
 
   async replaceTags(messageId: string, tags: string[], source: TagSource): Promise<void> {
-    await database.$transaction([
-      database.messageTag.deleteMany({
-        where: source === "USER" ? { messageId } : { messageId, source },
-      }),
-      // On a model's list, `skipDuplicates` leaves the tags a member already set untouched.
-      database.messageTag.createMany({
-        data: tags.map((tag) => ({ messageId, tag, source })),
-        skipDuplicates: true,
-      }),
-    ]);
+    await database.$transaction(tagWrites(messageId, tags, source));
   }
 
   async listPinned(communityId: string): Promise<MessageProps[]> {
