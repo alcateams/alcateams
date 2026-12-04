@@ -1,5 +1,5 @@
 import type { Community } from "./domain/community.entity";
-import type { CommunityRole, SubGroupKind } from "./domain/community.types";
+import type { CommunityRole, SubGroupKind, SubGroupProps } from "./domain/community.types";
 import type { MessageProps } from "./domain/message.types";
 
 export interface SubGroupResponse {
@@ -28,18 +28,17 @@ export interface MessageResponse {
   createdAt: string;
 }
 
+export function toSubGroupResponse(subGroup: SubGroupProps): SubGroupResponse {
+  return { id: subGroup.id, name: subGroup.name, theme: subGroup.theme, kind: subGroup.kind };
+}
+
 /** Maps a domain community to the shape exposed over the HTTP API (no internal fields leaked). */
 export function toCommunityResponse(community: Community): CommunityResponse {
   return {
     id: community.id,
     name: community.name,
     description: community.description,
-    subGroups: community.subGroups.map((subGroup) => ({
-      id: subGroup.id,
-      name: subGroup.name,
-      theme: subGroup.theme,
-      kind: subGroup.kind,
-    })),
+    subGroups: community.subGroups.map(toSubGroupResponse),
   };
 }
 

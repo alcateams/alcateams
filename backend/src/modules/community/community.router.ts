@@ -3,6 +3,7 @@ import { RainbowIdentityProvider } from "../auth/rainbow-identity-provider.adapt
 import { requireAuth } from "../auth/require-auth.middleware";
 import { createCommunityHandler } from "./commands/create-community/create-community.http.controller";
 import { joinCommunityHandler } from "./commands/join-community/join-community.http.controller";
+import { joinSubGroupHandler } from "./commands/join-subgroup/join-subgroup.http.controller";
 import { sendMessageHandler } from "./commands/send-message/send-message.http.controller";
 import { getCommunityHandler } from "./queries/get-community/get-community.http.controller";
 import { listMessagesHandler } from "./queries/list-messages/list-messages.http.controller";
@@ -28,4 +29,9 @@ communityRouter.post(
   "/:id/subgroups/:subGroupId/messages",
   requireAuth(identityProvider),
   sendMessageHandler,
+);
+communityRouter.post(
+  "/:id/subgroups/:subGroupId/join",
+  requireAuth(identityProvider),
+  joinSubGroupHandler,
 );
