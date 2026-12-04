@@ -3,9 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const db = vi.hoisted(() => {
   const mocks = {
     community: { create: vi.fn(), update: vi.fn() },
-    communityMember: { create: vi.fn(), findMany: vi.fn() },
+    communityMember: { create: vi.fn(), delete: vi.fn(), findMany: vi.fn() },
     subGroup: { findFirst: vi.fn() },
-    subGroupMember: { create: vi.fn(), findUnique: vi.fn(), findMany: vi.fn() },
+    subGroupMember: {
+      create: vi.fn(),
+      deleteMany: vi.fn(),
+      findUnique: vi.fn(),
+      findMany: vi.fn(),
+    },
     $transaction: vi.fn(),
   };
   mocks.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(mocks));
@@ -143,6 +148,17 @@ describe("CommunityRepository sub-group membership", () => {
     expect(db.subGroupMember.findMany).toHaveBeenCalledWith({
       where: { userId: "u1", subGroup: { communityId: "c1" } },
       select: { subGroupId: true },
+    });
+  });
+
+  it("removeMember clears subgroup memberships in the same transaction", async () => {
+    await new CommunityRepository().removeMember("c1", "u1");
+    expect(db.$transaction).toHaveBeenCalledOnce();
+    expect(db.subGroupMember.deleteMany).toHaveBeenCalledWith({
+      where: { userId: "u1", subGroup: { communityId: "c1" } },
+    });
+    expect(db.communityMember.delete).toHaveBeenCalledWith({
+      where: { communityId_userId: { communityId: "c1", userId: "u1" } },
     });
   });
 });

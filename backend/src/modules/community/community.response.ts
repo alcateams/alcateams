@@ -1,6 +1,17 @@
 import type { Community } from "./domain/community.entity";
-import type { CommunityRole, SubGroupKind, SubGroupProps } from "./domain/community.types";
-import type { MessageProps } from "./domain/message.types";
+import type {
+  CommunityMemberDetails,
+  CommunityRole,
+  SubGroupKind,
+  SubGroupProps,
+} from "./domain/community.types";
+import type { JoinRequestDetails } from "./domain/join-request.types";
+import type { MessageProps, MessageTag } from "./domain/message.types";
+import type { SnippetPart } from "./provider/message-search.port";
+import type { KnowledgeEntry } from "./queries/list-knowledge/list-knowledge.use-case";
+import type { MyCommunity } from "./queries/list-my-communities/list-my-communities.use-case";
+import type { CommunitySearchResult } from "./queries/search-communities/search-communities.use-case";
+import type { MessageSearchPage } from "./queries/search-messages/search-messages.use-case";
 
 export interface SubGroupResponse {
   id: string;
@@ -13,13 +24,49 @@ export interface CommunityResponse {
   id: string;
   name: string;
   description: string;
+  isPrivate: boolean;
   subGroups: SubGroupResponse[];
+}
+
+export interface CommunityWithRoleResponse extends CommunityResponse {
+  myRole: CommunityRole;
+  /** Pending join requests, only counted for the communities the caller moderates. */
+  pendingJoinRequestCount: number;
+}
+
+export interface CommunityMemberResponse {
+  userId: string;
+  email: string;
+  pseudo: string;
+  role: CommunityRole;
+  joinedAt: string;
 }
 
 export interface CommunityDetailsResponse extends CommunityResponse {
   subGroups: (SubGroupResponse & { joined: boolean })[];
   /** The caller's role in the community. */
   role: CommunityRole;
+  memberCount: number;
+}
+
+export interface CommunityActivityStatsResponse {
+  memberCount: number;
+  activeMemberCount: number;
+  messageCount: number;
+  lastMessageAt: string | null;
+}
+
+export interface CommunitySearchResultResponse extends CommunityResponse {
+  stats: CommunityActivityStatsResponse;
+  /** Whether the caller already asked to join this (private) community and awaits a decision. */
+  hasPendingJoinRequest: boolean;
+}
+
+export interface JoinRequestResponse {
+  userId: string;
+  email: string;
+  pseudo: string;
+  requestedAt: string;
 }
 
 export interface MessageResponse {
@@ -27,6 +74,12 @@ export interface MessageResponse {
   text: string;
   author: { id: string; pseudo: string };
   createdAt: string;
+  pinnedAt: string | null;
+  tags: MessageTag[];
+}
+
+export interface KnowledgeEntryResponse extends MessageResponse {
+  subGroup: { id: string; name: string };
 }
 
 export function toSubGroupResponse(subGroup: SubGroupProps): SubGroupResponse {
@@ -39,7 +92,28 @@ export function toCommunityResponse(community: Community): CommunityResponse {
     id: community.id,
     name: community.name,
     description: community.description,
+    isPrivate: community.isPrivate,
     subGroups: community.subGroups.map(toSubGroupResponse),
+  };
+}
+
+/** Maps a community the caller belongs to, exposing the role the caller holds in it. */
+export function toCommunityWithRoleResponse(entry: MyCommunity): CommunityWithRoleResponse {
+  return {
+    ...toCommunityResponse(entry.community),
+    myRole: entry.myRole,
+    pendingJoinRequestCount: entry.pendingJoinRequestCount,
+  };
+}
+
+/** Maps a community member to the shape exposed to moderators over the HTTP API. */
+export function toCommunityMemberResponse(member: CommunityMemberDetails): CommunityMemberResponse {
+  return {
+    userId: member.userId,
+    email: member.email,
+    pseudo: member.pseudo,
+    role: member.role,
+    joinedAt: member.joinedAt.toISOString(),
   };
 }
 
@@ -47,6 +121,7 @@ export function toCommunityDetailsResponse(
   community: Community,
   role: CommunityRole,
   joinedSubGroupIds: string[],
+  memberCount: number,
 ): CommunityDetailsResponse {
   return {
     ...toCommunityResponse(community),
@@ -55,6 +130,34 @@ export function toCommunityDetailsResponse(
       joined: joinedSubGroupIds.includes(subGroup.id),
     })),
     role,
+    memberCount,
+  };
+}
+
+export function toCommunitySearchResultResponse({
+  community,
+  stats,
+  hasPendingJoinRequest,
+}: CommunitySearchResult): CommunitySearchResultResponse {
+  return {
+    ...toCommunityResponse(community),
+    hasPendingJoinRequest,
+    stats: {
+      memberCount: stats.memberCount,
+      activeMemberCount: stats.activeMemberCount,
+      messageCount: stats.messageCount,
+      lastMessageAt: stats.lastMessageAt?.toISOString() ?? null,
+    },
+  };
+}
+
+/** Maps a pending join request to the shape exposed to moderators over the HTTP API. */
+export function toJoinRequestResponse(request: JoinRequestDetails): JoinRequestResponse {
+  return {
+    userId: request.userId,
+    email: request.email,
+    pseudo: request.pseudo,
+    requestedAt: request.requestedAt.toISOString(),
   };
 }
 
@@ -64,5 +167,44 @@ export function toMessageResponse(message: MessageProps): MessageResponse {
     text: message.text,
     author: { id: message.authorId, pseudo: message.authorPseudo },
     createdAt: message.createdAt.toISOString(),
+    pinnedAt: message.pinnedAt?.toISOString() ?? null,
+    tags: message.tags,
+  };
+}
+
+export function toKnowledgeEntryResponse(entry: KnowledgeEntry): KnowledgeEntryResponse {
+  return {
+    ...toMessageResponse(entry),
+    subGroup: { id: entry.subGroupId, name: entry.subGroupName },
+  };
+}
+
+export interface MessageSearchResultResponse {
+  id: string;
+  snippet: SnippetPart[];
+  author: { id: string; pseudo: string };
+  community: { id: string; name: string };
+  subGroup: { id: string; name: string };
+  createdAt: string;
+}
+
+export interface MessageSearchPageResponse {
+  results: MessageSearchResultResponse[];
+  total: number;
+  nextOffset: number | null;
+}
+
+export function toMessageSearchPageResponse(page: MessageSearchPage): MessageSearchPageResponse {
+  return {
+    results: page.results.map((result) => ({
+      id: result.id,
+      snippet: result.snippet,
+      author: { id: result.authorId, pseudo: result.authorPseudo },
+      community: { id: result.communityId, name: result.communityName },
+      subGroup: { id: result.subGroupId, name: result.subGroupName },
+      createdAt: result.createdAt.toISOString(),
+    })),
+    total: page.total,
+    nextOffset: page.nextOffset,
   };
 }

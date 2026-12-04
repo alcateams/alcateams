@@ -3,9 +3,11 @@ import type { AdminSessionPort } from "../../auth/admin-session.port";
 import { Community } from "../domain/community.entity";
 import type { MessageProps } from "../domain/message.types";
 import type { CommunityRepositoryPort } from "../database/community.repository.port";
+import type { JoinRequestRepositoryPort } from "../database/join-request.repository.port";
 import type { MessageRepositoryPort } from "../database/message.repository.port";
 import type { CommunityProviderPort } from "../provider/community-provider.port";
 import type { MessageIndexerPort } from "../provider/message-indexer.port";
+import type { MessageSearchPort } from "../provider/message-search.port";
 import type { MessagingProviderPort } from "../provider/messaging-provider.port";
 
 export const ADMIN = { token: "admin-token", userId: "admin" };
@@ -19,6 +21,7 @@ export const makeCommunityProvider = () => {
     createBubble: vi.fn<CommunityProviderPort["createBubble"]>(async () => `bubble-${++counter}`),
     deleteBubble: vi.fn<CommunityProviderPort["deleteBubble"]>(async () => {}),
     addMember: vi.fn<CommunityProviderPort["addMember"]>(async () => {}),
+    removeMember: vi.fn<CommunityProviderPort["removeMember"]>(async () => {}),
   } satisfies CommunityProviderPort;
 };
 
@@ -27,16 +30,35 @@ export const makeCommunityRepository = () =>
     save: vi.fn(async (community: Community) => community),
     findByName: vi.fn<CommunityRepositoryPort["findByName"]>(async () => null),
     findById: vi.fn<CommunityRepositoryPort["findById"]>(async () => null),
-    listForUser: vi.fn(async () => []),
-    search: vi.fn(async () => []),
+    listForUser: vi.fn<CommunityRepositoryPort["listForUser"]>(async () => []),
+    listForUserWithRole: vi.fn<CommunityRepositoryPort["listForUserWithRole"]>(async () => []),
+    search: vi.fn<CommunityRepositoryPort["search"]>(async () => []),
     addMember: vi.fn(async () => {}),
     findMemberRole: vi.fn<CommunityRepositoryPort["findMemberRole"]>(async () => "MEMBER"),
     listMemberIds: vi.fn<CommunityRepositoryPort["listMemberIds"]>(async () => []),
+    listMembers: vi.fn<CommunityRepositoryPort["listMembers"]>(async () => []),
+    countModerators: vi.fn<CommunityRepositoryPort["countModerators"]>(async () => 1),
+    countMembers: vi.fn<CommunityRepositoryPort["countMembers"]>(async () => new Map()),
+    removeMember: vi.fn<CommunityRepositoryPort["removeMember"]>(async () => {}),
+    changeRoleAndNotify: vi.fn<CommunityRepositoryPort["changeRoleAndNotify"]>(async () => {}),
     addSubGroup: vi.fn<CommunityRepositoryPort["addSubGroup"]>(),
     addSubGroupMember: vi.fn<CommunityRepositoryPort["addSubGroupMember"]>(async () => {}),
     isSubGroupMember: vi.fn<CommunityRepositoryPort["isSubGroupMember"]>(async () => true),
     listJoinedSubGroupIds: vi.fn<CommunityRepositoryPort["listJoinedSubGroupIds"]>(async () => []),
   }) satisfies CommunityRepositoryPort;
+
+export const makeJoinRequestRepository = () =>
+  ({
+    createAndNotifyModerators: vi.fn<JoinRequestRepositoryPort["createAndNotifyModerators"]>(
+      async () => {},
+    ),
+    listPending: vi.fn<JoinRequestRepositoryPort["listPending"]>(async () => []),
+    findPendingCommunityIds: vi.fn<JoinRequestRepositoryPort["findPendingCommunityIds"]>(
+      async () => new Set(),
+    ),
+    countPending: vi.fn<JoinRequestRepositoryPort["countPending"]>(async () => new Map()),
+    decideAndNotify: vi.fn<JoinRequestRepositoryPort["decideAndNotify"]>(async () => {}),
+  }) satisfies JoinRequestRepositoryPort;
 
 export const makeMessage = (overrides: Partial<MessageProps> = {}): MessageProps => ({
   id: "message-1",
@@ -46,6 +68,8 @@ export const makeMessage = (overrides: Partial<MessageProps> = {}): MessageProps
   text: "Bonjour",
   rainbowSyncStatus: "PENDING",
   createdAt: new Date("2026-10-23T10:00:00Z"),
+  pinnedAt: null,
+  tags: [],
   ...overrides,
 });
 
@@ -57,6 +81,11 @@ export const makeMessageRepository = () =>
       nextCursor: null,
     })),
     updateRainbowSync: vi.fn<MessageRepositoryPort["updateRainbowSync"]>(async () => {}),
+    getActivity: vi.fn<MessageRepositoryPort["getActivity"]>(async () => new Map()),
+    findById: vi.fn<MessageRepositoryPort["findById"]>(async (id) => makeMessage({ id })),
+    setPinned: vi.fn<MessageRepositoryPort["setPinned"]>(async () => {}),
+    replaceTags: vi.fn<MessageRepositoryPort["replaceTags"]>(async () => {}),
+    listPinned: vi.fn<MessageRepositoryPort["listPinned"]>(async () => []),
   }) satisfies MessageRepositoryPort;
 
 export const makeMessagingProvider = () =>
@@ -67,13 +96,24 @@ export const makeMessagingProvider = () =>
 export const makeMessageIndexer = () =>
   ({ index: vi.fn<MessageIndexerPort["index"]>(async () => {}) }) satisfies MessageIndexerPort;
 
+export const makeMessageSearch = () =>
+  ({
+    search: vi.fn<MessageSearchPort["search"]>(async () => ({ hits: [], total: 0 })),
+  }) satisfies MessageSearchPort;
+
 const AT = new Date("2026-10-01T00:00:00Z");
 
-export const makeCommunity = ({ withGeneral = true } = {}) =>
+export const makeCommunity = ({
+  withGeneral = true,
+  id = "community-1",
+  name = "Chess club",
+  isPrivate = false,
+} = {}) =>
   new Community({
-    id: "community-1",
-    name: "Chess club",
+    id,
+    name,
     description: "All about chess",
+    isPrivate,
     subGroups: [
       ...(withGeneral
         ? [{ id: "general", name: "Général", theme: "x", kind: "GENERAL" as const }]

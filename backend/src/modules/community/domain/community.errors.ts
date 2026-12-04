@@ -19,10 +19,47 @@ export class AlreadyMemberError extends Error {
   }
 }
 
+export class PrivateCommunityError extends Error {
+  constructor() {
+    super("Cette communauté est privée et ne peut pas être rejointe directement");
+    this.name = "PrivateCommunityError";
+  }
+}
+
 export class NotCommunityMemberError extends Error {
   constructor() {
     super("Vous devez être membre de cette communauté");
     this.name = "NotCommunityMemberError";
+  }
+}
+
+export class NotCommunityModeratorError extends Error {
+  constructor() {
+    super("Seul un modérateur de cette communauté peut effectuer cette action");
+    this.name = "NotCommunityModeratorError";
+  }
+}
+
+export class MemberNotFoundError extends Error {
+  constructor() {
+    super("Ce membre ne fait pas partie de la communauté");
+    this.name = "MemberNotFoundError";
+  }
+}
+
+export class CannotEditOwnRoleError extends Error {
+  constructor() {
+    super("Vous ne pouvez pas modifier votre propre rôle");
+    this.name = "CannotEditOwnRoleError";
+  }
+}
+
+export class LastModeratorError extends Error {
+  constructor() {
+    super(
+      "Vous êtes le seul modérateur de cette communauté : nommez un autre modérateur avant de rétrograder ou de quitter",
+    );
+    this.name = "LastModeratorError";
   }
 }
 
@@ -52,5 +89,34 @@ export class NotSubGroupMemberError extends Error {
   constructor() {
     super("Vous devez rejoindre ce sous-groupe");
     this.name = "NotSubGroupMemberError";
+  }
+}
+
+/** Raised when asking to join a public community, which can be joined directly instead. */
+export class PublicCommunityError extends Error {
+  constructor() {
+    super("Cette communauté est publique : vous pouvez la rejoindre directement");
+    this.name = "PublicCommunityError";
+  }
+}
+
+export class JoinRequestAlreadyPendingError extends Error {
+  constructor() {
+    super("Vous avez déjà une demande en attente pour cette communauté");
+    this.name = "JoinRequestAlreadyPendingError";
+  }
+}
+
+export class JoinRequestNotFoundError extends Error {
+  constructor() {
+    super("Aucune demande en attente pour cet utilisateur");
+    this.name = "JoinRequestNotFoundError";
+  }
+}
+
+export class MessageNotFoundError extends Error {
+  constructor() {
+    super("Ce message est introuvable");
+    this.name = "MessageNotFoundError";
   }
 }

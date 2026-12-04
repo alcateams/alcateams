@@ -1,11 +1,36 @@
-import type { Prisma } from "../../../generated/prisma/client";
+import { Prisma } from "../../../generated/prisma/client";
 import { database } from "../../../lib/database";
-import type { CreateMessageProps, MessageProps, RainbowSyncStatus } from "../domain/message.types";
-import type { MessagePage, MessageRepositoryPort } from "./message.repository.port";
+import {
+  type CreateMessageProps,
+  type MessageProps,
+  type RainbowSyncStatus,
+  type TagSource,
+  validateTags,
+} from "../domain/message.types";
+import type {
+  CommunityMessageActivity,
+  MessagePage,
+  MessageRepositoryPort,
+} from "./message.repository.port";
 
-const INCLUDE_AUTHOR = { author: { select: { pseudo: true } } } satisfies Prisma.MessageInclude;
+const INCLUDE_AUTHOR = {
+  author: { select: { pseudo: true } },
+  tags: { select: { tag: true, source: true }, orderBy: { tag: "asc" } },
+} satisfies Prisma.MessageInclude;
 
 type MessageRecord = Prisma.MessageGetPayload<{ include: typeof INCLUDE_AUTHOR }>;
+
+// shortcut: the knowledge base loads every pinned message of a community at once, fine for
+// thousands; page it (like `listBySubGroup`) if a community pins far more.
+const MAX_PINNED = 1000;
+
+/** Raw row of the activity query: Postgres returns `COUNT` as a `bigint`. */
+interface ActivityRow {
+  communityId: string;
+  messageCount: bigint;
+  activeMemberCount: bigint;
+  lastMessageAt: Date | null;
+}
 
 function toProps(record: MessageRecord): MessageProps {
   return {
@@ -16,7 +41,25 @@ function toProps(record: MessageRecord): MessageProps {
     text: record.text,
     rainbowSyncStatus: record.rainbowSyncStatus,
     createdAt: record.createdAt,
+    pinnedAt: record.pinnedAt,
+    tags: record.tags.map(({ tag, source }) => ({ name: tag, source })),
   };
+}
+
+/** Writes replacing the message's tags set by `source` (see `MessageRepositoryPort.replaceTags`). */
+function tagWrites(messageId: string, tags: string[], source: TagSource) {
+  // Enforced here too, so a caller skipping the HTTP validation (e.g. a model) can't bypass it.
+  const names = validateTags(tags);
+  return [
+    database.messageTag.deleteMany({
+      where: source === "USER" ? { messageId } : { messageId, source },
+    }),
+    // On a model's list, `skipDuplicates` leaves the tags a member already set untouched.
+    database.messageTag.createMany({
+      data: names.map((tag) => ({ messageId, tag, source })),
+      skipDuplicates: true,
+    }),
+  ];
 }
 
 export class MessageRepository implements MessageRepositoryPort {
@@ -65,5 +108,75 @@ export class MessageRepository implements MessageRepositoryPort {
       where: { id: messageId },
       data: { rainbowSyncStatus: status, rainbowMessageId },
     });
+  }
+
+  async findById(messageId: string): Promise<MessageProps | null> {
+    const record = await database.message.findUnique({
+      where: { id: messageId },
+      include: INCLUDE_AUTHOR,
+    });
+    return record && toProps(record);
+  }
+
+  async setPinned(messageId: string, pinned: boolean, tags?: string[]): Promise<void> {
+    // `updateMany` rather than `update`: a message deleted meanwhile is a no-op, not a P2025.
+    // Pinning an already pinned message keeps its original date.
+    const pin = database.message.updateMany({
+      where: pinned ? { id: messageId, pinnedAt: null } : { id: messageId },
+      data: { pinnedAt: pinned ? new Date() : null },
+    });
+    await database.$transaction([pin, ...(tags ? tagWrites(messageId, tags, "USER") : [])]);
+  }
+
+  async replaceTags(messageId: string, tags: string[], source: TagSource): Promise<void> {
+    await database.$transaction(tagWrites(messageId, tags, source));
+  }
+
+  async listPinned(communityId: string): Promise<MessageProps[]> {
+    const records = await database.message.findMany({
+      where: { pinnedAt: { not: null }, subGroup: { communityId } },
+      include: INCLUDE_AUTHOR,
+      orderBy: [{ pinnedAt: "desc" }, { id: "desc" }],
+      take: MAX_PINNED,
+    });
+    return records.map(toProps);
+  }
+
+  async getActivity(
+    communityIds: string[],
+    since: Date,
+  ): Promise<Map<string, CommunityMessageActivity>> {
+    // `IN ()` is invalid SQL: nothing to query for no community.
+    if (communityIds.length === 0) return new Map();
+
+    // Raw SQL because Prisma's `groupBy` cannot group by a related column (`SubGroup.communityId`)
+    // nor count distinct values. Values are bound as query parameters, never interpolated.
+    // The membership join is a LEFT JOIN: messages of former members still count as activity,
+    // but their authors are not counted as active members (`cm` is NULL for them).
+    const rows = await database.$queryRaw<ActivityRow[]>`
+      SELECT sg."communityId",
+             COUNT(*) FILTER (WHERE m."createdAt" >= ${since}) AS "messageCount",
+             COUNT(DISTINCT m."authorId")
+               FILTER (WHERE m."createdAt" >= ${since} AND cm."userId" IS NOT NULL)
+               AS "activeMemberCount",
+             MAX(m."createdAt") AS "lastMessageAt"
+      FROM "Message" m
+      JOIN "SubGroup" sg ON sg."id" = m."subGroupId"
+      LEFT JOIN "CommunityMember" cm
+        ON cm."communityId" = sg."communityId" AND cm."userId" = m."authorId"
+      WHERE sg."communityId" IN (${Prisma.join(communityIds)})
+      GROUP BY sg."communityId"
+    `;
+
+    return new Map(
+      rows.map((row) => [
+        row.communityId,
+        {
+          messageCount: Number(row.messageCount),
+          activeMemberCount: Number(row.activeMemberCount),
+          lastMessageAt: row.lastMessageAt,
+        },
+      ]),
+    );
   }
 }

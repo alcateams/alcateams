@@ -69,6 +69,8 @@ export const useSendMessage = (
         text,
         author: { id: author?.id ?? '', pseudo: author?.pseudo ?? '' },
         createdAt: new Date().toISOString(),
+        pinnedAt: null,
+        tags: [],
       }
       queryClient.setQueryData<InfiniteData<MessagePage>>(queryKey, (data) => {
         const [newest, ...older] = data?.pages ?? []
@@ -85,16 +87,18 @@ export const useSendMessage = (
     },
     onError: (_error, _input, context) => {
       // Drop only this send's optimistic message: others may still be in flight.
-      queryClient.setQueryData<InfiniteData<MessagePage>>(queryKey, (data) =>
-        data && {
-          ...data,
-          pages: data.pages.map((page) => ({
-            ...page,
-            messages: page.messages.filter(
-              (message) => message.id !== context?.pendingId
-            ),
-          })),
-        }
+      queryClient.setQueryData<InfiniteData<MessagePage>>(
+        queryKey,
+        (data) =>
+          data && {
+            ...data,
+            pages: data.pages.map((page) => ({
+              ...page,
+              messages: page.messages.filter(
+                (message) => message.id !== context?.pendingId
+              ),
+            })),
+          }
       )
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey }),

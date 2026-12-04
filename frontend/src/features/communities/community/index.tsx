@@ -1,7 +1,9 @@
 import { AxiosError } from 'axios'
 import { Link, getRouteApi } from '@tanstack/react-router'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, BookOpen, MessagesSquare, Users } from 'lucide-react'
+import { formatCount, pluralize } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
@@ -11,12 +13,14 @@ import { ThemeSwitch } from '@/components/theme-switch'
 import { useCommunity } from '../api/get-community'
 import { ChannelList, ChannelSelect } from './components/channel-list'
 import { ChannelThread } from './components/channel-thread'
+import { CommunitySearchForm } from './components/community-search-form'
+import { KnowledgeBase } from './components/knowledge-base'
 
 const route = getRouteApi('/_authenticated/communities/$communityId')
 
 export function CommunityPage() {
   const { communityId } = route.useParams()
-  const { channel: channelId } = route.useSearch()
+  const { channel: channelId, tab } = route.useSearch()
   const navigate = route.useNavigate()
   const { data: community, isLoading, error } = useCommunity(communityId)
 
@@ -41,22 +45,41 @@ export function CommunityPage() {
       </Header>
 
       <Main fixed className='flex flex-col gap-4'>
-        <div className='flex flex-none items-center gap-2'>
+        <div className='flex flex-none flex-wrap items-center gap-2'>
           <Button asChild size='icon' variant='ghost' className='-ms-2'>
             <Link to='/communities' aria-label='Retour aux communautés'>
               <ArrowLeft className='rtl:rotate-180' />
             </Link>
           </Button>
-          <div className='min-w-0'>
+          <div className='min-w-0 flex-1'>
             <h2 className='truncate text-2xl font-bold tracking-tight'>
               {community?.name ?? 'Communauté'}
             </h2>
             {community && (
-              <p className='truncate text-muted-foreground'>
-                {community.description}
-              </p>
+              // On the description line: the header keeps its height, and the count stays visible
+              // when a long description gets truncated.
+              <div className='flex items-center gap-4 text-muted-foreground'>
+                <p className='truncate'>{community.description}</p>
+                <p className='flex shrink-0 items-center gap-1.5 text-sm'>
+                  <Users aria-hidden className='size-3.5' />
+                  <span>
+                    <span className='font-medium text-foreground tabular-nums'>
+                      {formatCount(community.memberCount)}
+                    </span>{' '}
+                    {pluralize(community.memberCount, 'membre', 'membres')}
+                  </span>
+                </p>
+              </div>
             )}
           </div>
+          {community && channel && (
+            <CommunitySearchForm
+              // Reset the scope when switching channels.
+              key={channel.id}
+              communityId={community.id}
+              channel={channel}
+            />
+          )}
         </div>
 
         {isLoading && (
@@ -65,25 +88,61 @@ export function CommunityPage() {
         {error && <CommunityError error={error} />}
 
         {community && channel && (
-          <section className='flex min-h-0 flex-1 flex-col gap-4 sm:flex-row sm:gap-6'>
-            <ChannelList
-              channels={community.subGroups}
-              selectedId={channel.id}
-              onSelect={selectChannel}
-              className='hidden sm:flex'
-            />
-            <ChannelSelect
-              channels={community.subGroups}
-              selectedId={channel.id}
-              onSelect={selectChannel}
-              className='sm:hidden'
-            />
-            <ChannelThread
-              key={channel.id}
-              communityId={community.id}
-              channel={channel}
-            />
-          </section>
+          <Tabs
+            value={tab ?? 'channels'}
+            onValueChange={(value) =>
+              navigate({
+                search: {
+                  channel: channelId,
+                  tab: value === 'knowledge' ? 'knowledge' : undefined,
+                },
+                replace: true,
+              })
+            }
+            className='min-h-0 flex-1 gap-4'
+          >
+            <TabsList className='flex-none'>
+              <TabsTrigger value='channels'>
+                <MessagesSquare /> Canaux
+              </TabsTrigger>
+              <TabsTrigger value='knowledge'>
+                <BookOpen /> Base de connaissance
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent
+              value='channels'
+              // Kept mounted while hidden, so an unsent draft survives a visit to the other tab.
+              forceMount
+              className='flex min-h-0 flex-col gap-4 data-[state=inactive]:hidden sm:flex-row sm:gap-6'
+            >
+              <ChannelList
+                channels={community.subGroups}
+                selectedId={channel.id}
+                onSelect={selectChannel}
+                className='hidden sm:flex'
+              />
+              <ChannelSelect
+                channels={community.subGroups}
+                selectedId={channel.id}
+                onSelect={selectChannel}
+                className='sm:hidden'
+              />
+              <ChannelThread
+                key={channel.id}
+                communityId={community.id}
+                channel={channel}
+              />
+            </TabsContent>
+
+            <TabsContent value='knowledge' className='flex min-h-0 flex-col'>
+              <KnowledgeBase
+                communityId={community.id}
+                onOpenChannel={selectChannel}
+                className='min-h-0 flex-1'
+              />
+            </TabsContent>
+          </Tabs>
         )}
       </Main>
     </>

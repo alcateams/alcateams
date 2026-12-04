@@ -21,29 +21,99 @@ export type SubGroup = {
   kind: SubGroupKind
 }
 
+export type CommunityRole = 'MODERATOR' | 'COMODERATOR' | 'MEMBER'
+
 export type Community = {
   id: string
   name: string
   description: string
+  isPrivate: boolean
   subGroups: SubGroup[]
+  // Role the current user holds in this community, returned by `GET /communities/me`.
+  myRole: CommunityRole
+  // Requests to join awaiting a decision, returned by `GET /communities/me` (0 for a plain member).
+  pendingJoinRequestCount: number
 }
 
 /** A sub-group as seen by the current user; `joined` is always true for `GENERAL`. */
 export type SubGroupDetails = SubGroup & { joined: boolean }
+export type CommunityMember = {
+  userId: string
+  email: string
+  pseudo: string
+  role: CommunityRole
+  joinedAt: string
+}
 
-export type CommunityRole = 'MODERATOR' | 'MEMBER'
+/** A user's pending request to join a private community, listed to its moderators. */
+export type JoinRequest = {
+  userId: string
+  email: string
+  pseudo: string
+  requestedAt: string
+}
+
+export type JoinRequestDecision = 'ACCEPTED' | 'REJECTED'
+
+export type NotificationType =
+  | 'ROLE_CHANGED'
+  | 'JOIN_REQUEST_RECEIVED'
+  | 'JOIN_REQUEST_ACCEPTED'
+  | 'JOIN_REQUEST_REJECTED'
+
+export type Notification = {
+  id: string
+  type: NotificationType
+  communityId: string
+  communityName: string
+  /** The new role, for `ROLE_CHANGED` only. */
+  role: CommunityRole | null
+  read: boolean
+  createdAt: string
+}
+
+/** A community's activity over the last 30 days, shown before joining it. */
+export type CommunityPreviewStats = {
+  memberCount: number
+  /** Distinct authors over the last 30 days. */
+  activeMemberCount: number
+  /** Messages over the last 30 days. */
+  messageCount: number
+  /** `null` when the community has never had a message. */
+  lastMessageAt: string | null
+}
+
+export type CommunitySearchResult = Community & {
+  stats: CommunityPreviewStats
+  /** Whether the current user awaits a decision on their request to join it. */
+  hasPendingJoinRequest: boolean
+}
 
 export type CommunityDetails = Omit<Community, 'subGroups'> & {
   subGroups: SubGroupDetails[]
   /** The current user's role in the community. */
   role: CommunityRole
+  memberCount: number
 }
+
+/** Who set a tag: a member, or a model tagging messages automatically. */
+export type TagSource = 'USER' | 'AI'
+
+export type MessageTag = { name: string; source: TagSource }
 
 export type Message = {
   id: string
   text: string
   author: { id: string; pseudo: string }
   createdAt: string
+  /** Pinned messages make up the community's knowledge base. */
+  pinnedAt: string | null
+  tags: MessageTag[]
+}
+
+/** A pinned message, as listed in the community's knowledge base. */
+export type KnowledgeEntry = Message & {
+  subGroup: { id: string; name: string }
 }
 
 export type MessagePage = {
@@ -51,4 +121,26 @@ export type MessagePage = {
   messages: Message[]
   /** Pass as `before` to load older messages, `null` once the history is exhausted. */
   nextCursor: string | null
+}
+
+export type MessageSearchSort = 'relevance' | 'recent'
+
+/** A run of a search excerpt, highlighted when it matches the query. */
+export type SnippetPart = { text: string; highlighted: boolean }
+
+export type MessageSearchResult = {
+  id: string
+  snippet: SnippetPart[]
+  author: { id: string; pseudo: string }
+  community: { id: string; name: string }
+  subGroup: { id: string; name: string }
+  createdAt: string
+}
+
+export type MessageSearchPage = {
+  results: MessageSearchResult[]
+  /** Estimated by the search engine. */
+  total: number
+  /** Pass as `offset` to load more results, `null` on the last page. */
+  nextOffset: number | null
 }

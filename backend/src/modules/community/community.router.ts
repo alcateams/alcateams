@@ -1,13 +1,25 @@
 import { Router } from "express";
 import { RainbowIdentityProvider } from "../auth/rainbow-identity-provider.adapter";
 import { requireAuth } from "../auth/require-auth.middleware";
+import { changeMemberRoleHandler } from "./commands/change-member-role/change-member-role.http.controller";
 import { createCommunityHandler } from "./commands/create-community/create-community.http.controller";
+import { decideJoinRequestHandler } from "./commands/decide-join-request/decide-join-request.http.controller";
 import { joinCommunityHandler } from "./commands/join-community/join-community.http.controller";
 import { joinSubGroupHandler } from "./commands/join-subgroup/join-subgroup.http.controller";
+import { leaveCommunityHandler } from "./commands/leave-community/leave-community.http.controller";
+import {
+  pinMessageHandler,
+  unpinMessageHandler,
+} from "./commands/pin-message/pin-message.http.controller";
+import { requestToJoinHandler } from "./commands/request-to-join/request-to-join.http.controller";
 import { sendMessageHandler } from "./commands/send-message/send-message.http.controller";
+import { listKnowledgeHandler } from "./queries/list-knowledge/list-knowledge.http.controller";
 import { getCommunityHandler } from "./queries/get-community/get-community.http.controller";
+import { listJoinRequestsHandler } from "./queries/list-join-requests/list-join-requests.http.controller";
+import { listMembersHandler } from "./queries/list-members/list-members.http.controller";
 import { listMessagesHandler } from "./queries/list-messages/list-messages.http.controller";
 import { listMyCommunitiesHandler } from "./queries/list-my-communities/list-my-communities.http.controller";
+import { searchMessagesHandler } from "./queries/search-messages/search-messages.http.controller";
 import { searchCommunitiesHandler } from "./queries/search-communities/search-communities.http.controller";
 
 const identityProvider = new RainbowIdentityProvider();
@@ -19,7 +31,21 @@ communityRouter.post("/", requireAuth(identityProvider), createCommunityHandler)
 communityRouter.get("/me", requireAuth(identityProvider), listMyCommunitiesHandler);
 communityRouter.get("/search", requireAuth(identityProvider), searchCommunitiesHandler);
 communityRouter.post("/:id/join", requireAuth(identityProvider), joinCommunityHandler);
+communityRouter.post("/:id/leave", requireAuth(identityProvider), leaveCommunityHandler);
+communityRouter.post("/:id/join-requests", requireAuth(identityProvider), requestToJoinHandler);
+communityRouter.get("/:id/join-requests", requireAuth(identityProvider), listJoinRequestsHandler);
+communityRouter.patch(
+  "/:id/join-requests/:userId",
+  requireAuth(identityProvider),
+  decideJoinRequestHandler,
+);
 communityRouter.get("/:id", requireAuth(identityProvider), getCommunityHandler);
+communityRouter.get("/:id/members", requireAuth(identityProvider), listMembersHandler);
+communityRouter.patch(
+  "/:id/members/:userId/role",
+  requireAuth(identityProvider),
+  changeMemberRoleHandler,
+);
 communityRouter.get(
   "/:id/subgroups/:subGroupId/messages",
   requireAuth(identityProvider),
@@ -35,3 +61,19 @@ communityRouter.post(
   requireAuth(identityProvider),
   joinSubGroupHandler,
 );
+communityRouter.put(
+  "/:id/messages/:messageId/pin",
+  requireAuth(identityProvider),
+  pinMessageHandler,
+);
+communityRouter.delete(
+  "/:id/messages/:messageId/pin",
+  requireAuth(identityProvider),
+  unpinMessageHandler,
+);
+communityRouter.get("/:id/knowledge", requireAuth(identityProvider), listKnowledgeHandler);
+
+/** Message search across the caller's communities, mounted at `/api/search`. */
+export const searchRouter = Router();
+
+searchRouter.get("/messages", requireAuth(identityProvider), searchMessagesHandler);

@@ -19,6 +19,7 @@ import {
   AudioWaveform,
   Command,
   GalleryVerticalEnd,
+  Search,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -65,6 +66,11 @@ export const sidebarData: SidebarData = {
           url: '/communities',
           icon: Users2,
         },
+        {
+          title: 'Recherche',
+          url: '/search',
+          icon: Search,
+        },
         /*
         {
          title: 'Dashboard',
@@ -80,24 +86,6 @@ export const sidebarData: SidebarData = {
          title: 'Apps',
          url: '/apps',
          icon: Package,
-        },
-        {
-          title: 'Secured by Clerk',
-          icon: ClerkLogo,
-          items: [
-            {
-              title: 'Sign In',
-              url: '/clerk/sign-in',
-            },
-            {
-              title: 'Sign Up',
-              url: '/clerk/sign-up',
-            },
-            {
-              title: 'User Management',
-              url: '/clerk/user-management',
-            },
-          ],
         },*/
       ],
     },

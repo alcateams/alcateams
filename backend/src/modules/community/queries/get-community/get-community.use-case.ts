@@ -15,6 +15,11 @@ interface GetCommunityInput {
   userId: string;
 }
 
+/** A community opened by one of its members, with what its page header shows. */
+export interface CommunityView extends CommunityAccess {
+  memberCount: number;
+}
+
 export class GetCommunityUseCase {
   constructor(
     private readonly communityRepository: CommunityRepositoryPort,
@@ -23,17 +28,21 @@ export class GetCommunityUseCase {
     private readonly bubbleMembership: Pick<BubbleMembershipSync, "addMembers">,
   ) {}
 
-  /** Opens a community for one of its members, with its channels and the ones they joined. */
+  /** Opens a community for one of its members, including membership details for its channels. */
   async execute(
     input: GetCommunityInput,
-  ): Promise<CommunityAccess & { joinedSubGroupIds: string[] }> {
+  ): Promise<CommunityView & { joinedSubGroupIds: string[] }> {
     const access = await this.openWithGeneral(input);
     // Read after the lazy General creation so the caller's General counts as joined.
-    const joinedSubGroupIds = await this.communityRepository.listJoinedSubGroupIds(
-      input.communityId,
-      input.userId,
-    );
-    return { ...access, joinedSubGroupIds };
+    const [joinedSubGroupIds, memberCounts] = await Promise.all([
+      this.communityRepository.listJoinedSubGroupIds(input.communityId, input.userId),
+      this.communityRepository.countMembers([input.communityId]),
+    ]);
+    return {
+      ...access,
+      joinedSubGroupIds,
+      memberCount: memberCounts.get(input.communityId) ?? 0,
+    };
   }
 
   private async openWithGeneral(input: GetCommunityInput): Promise<CommunityAccess> {

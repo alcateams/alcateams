@@ -4,8 +4,13 @@ import {
   NotCommunityMemberError,
   NotSubGroupMemberError,
   SubGroupNotFoundError,
+  NotCommunityModeratorError,
 } from "../domain/community.errors";
-import type { CommunityRole, SubGroupProps } from "../domain/community.types";
+import {
+  MODERATION_ROLES,
+  type CommunityRole,
+  type SubGroupProps,
+} from "../domain/community.types";
 import type { CommunityRepositoryPort } from "../database/community.repository.port";
 
 export interface CommunityAccess {
@@ -48,4 +53,22 @@ export async function loadSubGroupForMember(
     throw new NotSubGroupMemberError();
   }
   return { ...access, subGroup };
+}
+
+/**
+ * Loads a community the user moderates (`MODERATOR` or `COMODERATOR`). Throws
+ * `CommunityNotFoundError` if it doesn't exist and `NotCommunityModeratorError` otherwise.
+ */
+export async function loadCommunityForModerator(
+  communityRepository: CommunityRepositoryPort,
+  communityId: string,
+  userId: string,
+): Promise<CommunityAccess> {
+  const [community, role] = await Promise.all([
+    communityRepository.findById(communityId),
+    communityRepository.findMemberRole(communityId, userId),
+  ]);
+  if (!community) throw new CommunityNotFoundError();
+  if (!role || !MODERATION_ROLES.includes(role)) throw new NotCommunityModeratorError();
+  return { community, role };
 }
