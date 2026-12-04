@@ -22,6 +22,7 @@ model User {
   notifications Notification[]
   messages      Message[]
   joinRequests  CommunityJoinRequest[]
+  subGroups     SubGroupMember[]
 }
 
 enum CommunityRole {
@@ -88,8 +89,20 @@ model SubGroup {
   updatedAt       DateTime     @updatedAt
   community       Community    @relation(fields: [communityId], references: [id], onDelete: Cascade)
   messages        Message[]
+  members         SubGroupMember[]
 
   @@unique([communityId, name])
+}
+
+model SubGroupMember {
+  subGroupId String
+  userId     String
+  joinedAt   DateTime @default(now())
+  subGroup   SubGroup @relation(fields: [subGroupId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([subGroupId, userId])
+  @@index([userId])
 }
 
 model CommunityMember {

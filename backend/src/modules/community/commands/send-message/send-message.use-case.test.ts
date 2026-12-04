@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { NotCommunityMemberError, SubGroupNotFoundError } from "../../domain/community.errors";
+import {
+  NotCommunityMemberError,
+  NotSubGroupMemberError,
+  SubGroupNotFoundError,
+} from "../../domain/community.errors";
 import {
   makeCommunity,
   makeCommunityRepository,
@@ -94,6 +98,16 @@ describe("SendMessageUseCase", () => {
 
     await expect(useCase.execute(input)).rejects.toThrow(NotCommunityMemberError);
     expect(messages.save).not.toHaveBeenCalled();
+  });
+
+  it("rejects members who have not joined the sub-group before storing or mirroring", async () => {
+    const { communities, messages, messaging, indexer, useCase } = setup();
+    communities.isSubGroupMember.mockResolvedValue(false);
+
+    await expect(useCase.execute(input)).rejects.toThrow(NotSubGroupMemberError);
+    expect(messages.save).not.toHaveBeenCalled();
+    expect(messaging.sendMessage).not.toHaveBeenCalled();
+    expect(indexer.index).not.toHaveBeenCalled();
   });
 
   it("rejects a sub-group of another community", async () => {

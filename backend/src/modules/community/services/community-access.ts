@@ -2,9 +2,15 @@ import type { Community } from "../domain/community.entity";
 import {
   CommunityNotFoundError,
   NotCommunityMemberError,
+  NotSubGroupMemberError,
+  SubGroupNotFoundError,
   NotCommunityModeratorError,
 } from "../domain/community.errors";
-import { MODERATION_ROLES, type CommunityRole } from "../domain/community.types";
+import {
+  MODERATION_ROLES,
+  type CommunityRole,
+  type SubGroupProps,
+} from "../domain/community.types";
 import type { CommunityRepositoryPort } from "../database/community.repository.port";
 
 export interface CommunityAccess {
@@ -28,6 +34,25 @@ export async function loadCommunityForMember(
   if (!community) throw new CommunityNotFoundError();
   if (!role) throw new NotCommunityMemberError();
   return { community, role };
+}
+
+/**
+ * Like `loadCommunityForMember`, then requires the sub-group to belong to the community
+ * (`SubGroupNotFoundError`) and the user to have joined it (`NotSubGroupMemberError`).
+ */
+export async function loadSubGroupForMember(
+  communityRepository: CommunityRepositoryPort,
+  communityId: string,
+  subGroupId: string,
+  userId: string,
+): Promise<CommunityAccess & { subGroup: SubGroupProps }> {
+  const access = await loadCommunityForMember(communityRepository, communityId, userId);
+  const subGroup = access.community.findSubGroup(subGroupId);
+  if (!subGroup) throw new SubGroupNotFoundError();
+  if (!(await communityRepository.isSubGroupMember(subGroupId, userId))) {
+    throw new NotSubGroupMemberError();
+  }
+  return { ...access, subGroup };
 }
 
 /**

@@ -27,11 +27,13 @@ export const getCommunityHandler = async (req: Request, res: Response) => {
   const communityId = typeof req.params.id === "string" ? req.params.id : "";
 
   try {
-    const { community, role, memberCount } = await getCommunityUseCase.execute({
+    const { community, role, joinedSubGroupIds, memberCount } = await getCommunityUseCase.execute({
       communityId,
       userId: identityId,
     });
-    res.status(200).json(toCommunityDetailsResponse(community, role, memberCount));
+    res
+      .status(200)
+      .json(toCommunityDetailsResponse(community, role, joinedSubGroupIds, memberCount));
   } catch (error) {
     if (error instanceof CommunityNotFoundError) {
       res.status(404).json({ error: error.message });
