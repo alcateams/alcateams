@@ -45,6 +45,12 @@ export type CommunityMember = {
   joinedAt: string
 }
 
+export type CommunityMemberProfile = CommunityMember & {
+  messageCount: number
+  lastMessageAt: string | null
+  warningCount: number
+}
+
 /** A user's pending request to join a private community, listed to its moderators. */
 export type JoinRequest = {
   userId: string
@@ -57,6 +63,7 @@ export type JoinRequestDecision = 'ACCEPTED' | 'REJECTED'
 
 export type NotificationType =
   | 'ROLE_CHANGED'
+  | 'WARNING'
   | 'JOIN_REQUEST_RECEIVED'
   | 'JOIN_REQUEST_ACCEPTED'
   | 'JOIN_REQUEST_REJECTED'
@@ -66,7 +73,7 @@ export type Notification = {
   type: NotificationType
   communityId: string
   communityName: string
-  /** The new role, for `ROLE_CHANGED` only. */
+  /** The new role, for `ROLE_CHANGED` only; null otherwise. */
   role: CommunityRole | null
   read: boolean
   createdAt: string

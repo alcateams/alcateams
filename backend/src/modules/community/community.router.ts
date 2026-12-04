@@ -18,10 +18,12 @@ import {
 } from "./commands/pin-message/pin-message.http.controller";
 import { requestToJoinHandler } from "./commands/request-to-join/request-to-join.http.controller";
 import { sendMessageHandler } from "./commands/send-message/send-message.http.controller";
-import { listFaqHandler } from "./queries/list-faq/list-faq.http.controller";
-import { listKnowledgeHandler } from "./queries/list-knowledge/list-knowledge.http.controller";
+import { warnMemberHandler } from "./commands/warn-member/warn-member.http.controller";
 import { getCommunityHandler } from "./queries/get-community/get-community.http.controller";
+import { getMemberHandler } from "./queries/get-member/get-member.http.controller";
+import { listFaqHandler } from "./queries/list-faq/list-faq.http.controller";
 import { listJoinRequestsHandler } from "./queries/list-join-requests/list-join-requests.http.controller";
+import { listKnowledgeHandler } from "./queries/list-knowledge/list-knowledge.http.controller";
 import { listMembersHandler } from "./queries/list-members/list-members.http.controller";
 import { listMessagesHandler } from "./queries/list-messages/list-messages.http.controller";
 import { listMyCommunitiesHandler } from "./queries/list-my-communities/list-my-communities.http.controller";
@@ -47,10 +49,16 @@ communityRouter.patch(
 );
 communityRouter.get("/:id", requireAuth(identityProvider), getCommunityHandler);
 communityRouter.get("/:id/members", requireAuth(identityProvider), listMembersHandler);
+communityRouter.get("/:id/members/:userId", requireAuth(identityProvider), getMemberHandler);
 communityRouter.patch(
   "/:id/members/:userId/role",
   requireAuth(identityProvider),
   changeMemberRoleHandler,
+);
+communityRouter.post(
+  "/:id/members/:userId/warnings",
+  requireAuth(identityProvider),
+  warnMemberHandler,
 );
 communityRouter.get(
   "/:id/subgroups/:subGroupId/messages",

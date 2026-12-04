@@ -15,6 +15,21 @@ export interface CommunityMemberDetails {
   joinedAt: Date;
 }
 
+/** A member's activity inside one community, shown in the member profile (US-032). */
+export interface MemberActivity {
+  /** Messages the member posted across the community's sub-groups. */
+  messageCount: number;
+  /** The member's most recent message, or `null` if they never posted. */
+  lastMessageAt: Date | null;
+}
+
+/** Full member history for the moderator-only profile view (US-032). */
+export interface CommunityMemberProfile extends CommunityMemberDetails {
+  messageCount: number;
+  lastMessageAt: Date | null;
+  warningCount: number;
+}
+
 /** `GENERAL` is the community-wide channel (one per community), `THEMATIC` a regular sub-group. */
 export type SubGroupKind = "GENERAL" | "THEMATIC";
 

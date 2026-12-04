@@ -1,0 +1,47 @@
+import { type Request, type Response } from "express";
+import { WarnMemberUseCase } from "./warn-member.use-case";
+import { CommunityRepository } from "../../database/community.repository";
+import {
+  CannotWarnSelfError,
+  CommunityNotFoundError,
+  MemberNotFoundError,
+  NotCommunityModeratorError,
+} from "../../domain/community.errors";
+
+const warnMemberUseCase = new WarnMemberUseCase(new CommunityRepository());
+
+export const warnMemberHandler = async (req: Request, res: Response) => {
+  // `requireAuth` guarantees `identityId` is set; guard defensively in case it is mounted without it.
+  const identityId = req.identityId;
+  if (!identityId) {
+    res.status(401).json({ error: "Token manquant" });
+    return;
+  }
+
+  const communityId = typeof req.params.id === "string" ? req.params.id : "";
+  const targetUserId = typeof req.params.userId === "string" ? req.params.userId : "";
+  if (!communityId || !targetUserId) {
+    res.status(400).json({ error: "Identifiant de communauté ou de membre manquant" });
+    return;
+  }
+
+  try {
+    const result = await warnMemberUseCase.execute({
+      communityId,
+      callerId: identityId,
+      targetUserId,
+    });
+    res.status(201).json(result);
+  } catch (error) {
+    if (error instanceof CommunityNotFoundError || error instanceof MemberNotFoundError) {
+      res.status(404).json({ error: error.message });
+      return;
+    }
+    if (error instanceof NotCommunityModeratorError || error instanceof CannotWarnSelfError) {
+      res.status(403).json({ error: error.message });
+      return;
+    }
+    console.error("[warn-member] erreur inattendue :", error);
+    res.status(500).json({ error: "Une erreur inattendue s'est produite" });
+  }
+};

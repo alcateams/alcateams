@@ -73,6 +73,13 @@ function NotificationText({ notification }: { notification: Notification }) {
           de {community}.
         </>
       )
+    case 'WARNING':
+      return (
+        <>
+          Vous avez reçu un <span className='font-medium'>avertissement</span>{' '}
+          dans {community}.
+        </>
+      )
     case 'JOIN_REQUEST_RECEIVED':
       return (
         <>

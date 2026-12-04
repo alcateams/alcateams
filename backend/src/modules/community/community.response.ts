@@ -2,6 +2,7 @@ import type { Community } from "./domain/community.entity";
 import type { FaqEntryProps } from "./domain/faq.types";
 import type {
   CommunityMemberDetails,
+  CommunityMemberProfile,
   CommunityRole,
   SubGroupKind,
   SubGroupProps,
@@ -41,6 +42,12 @@ export interface CommunityMemberResponse {
   pseudo: string;
   role: CommunityRole;
   joinedAt: string;
+}
+
+export interface CommunityMemberProfileResponse extends CommunityMemberResponse {
+  messageCount: number;
+  lastMessageAt: string | null;
+  warningCount: number;
 }
 
 export interface CommunityDetailsResponse extends CommunityResponse {
@@ -115,6 +122,18 @@ export function toCommunityMemberResponse(member: CommunityMemberDetails): Commu
     pseudo: member.pseudo,
     role: member.role,
     joinedAt: member.joinedAt.toISOString(),
+  };
+}
+
+/** Maps a member's full profile (identity + activity + warnings) for the moderator view. */
+export function toCommunityMemberProfileResponse(
+  profile: CommunityMemberProfile,
+): CommunityMemberProfileResponse {
+  return {
+    ...toCommunityMemberResponse(profile),
+    messageCount: profile.messageCount,
+    lastMessageAt: profile.lastMessageAt?.toISOString() ?? null,
+    warningCount: profile.warningCount,
   };
 }
 

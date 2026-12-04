@@ -2,6 +2,7 @@ import type { CommunityRole } from "../../community/domain/community.types";
 
 export type NotificationType =
   | "ROLE_CHANGED"
+  | "WARNING"
   | "JOIN_REQUEST_RECEIVED"
   | "JOIN_REQUEST_ACCEPTED"
   | "JOIN_REQUEST_REJECTED";
@@ -12,7 +13,7 @@ export interface NotificationDetails {
   type: NotificationType;
   communityId: string;
   communityName: string;
-  /** The new role, for `ROLE_CHANGED` only. */
+  /** The new role, for `ROLE_CHANGED` only; `null` otherwise (e.g. `WARNING`). */
   role: CommunityRole | null;
   read: boolean;
   createdAt: Date;

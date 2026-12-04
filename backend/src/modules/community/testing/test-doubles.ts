@@ -39,6 +39,13 @@ export const makeCommunityRepository = () =>
     findMemberRole: vi.fn<CommunityRepositoryPort["findMemberRole"]>(async () => "MEMBER"),
     listMemberIds: vi.fn<CommunityRepositoryPort["listMemberIds"]>(async () => []),
     listMembers: vi.fn<CommunityRepositoryPort["listMembers"]>(async () => []),
+    findMemberDetails: vi.fn<CommunityRepositoryPort["findMemberDetails"]>(async () => null),
+    getMemberActivity: vi.fn<CommunityRepositoryPort["getMemberActivity"]>(async () => ({
+      messageCount: 0,
+      lastMessageAt: null,
+    })),
+    countWarnings: vi.fn<CommunityRepositoryPort["countWarnings"]>(async () => 0),
+    warnMember: vi.fn<CommunityRepositoryPort["warnMember"]>(async () => {}),
     countModerators: vi.fn<CommunityRepositoryPort["countModerators"]>(async () => 1),
     countMembers: vi.fn<CommunityRepositoryPort["countMembers"]>(async () => new Map()),
     removeMember: vi.fn<CommunityRepositoryPort["removeMember"]>(async () => {}),

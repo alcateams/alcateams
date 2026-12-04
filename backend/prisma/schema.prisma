@@ -21,6 +21,7 @@ model User {
   communities   CommunityMember[]
   notifications Notification[]
   messages      Message[]
+  warnings      Warning[]
   joinRequests  CommunityJoinRequest[]
   subGroups     SubGroupMember[]
 }
@@ -41,12 +42,15 @@ model Community {
   subGroups     SubGroup[]
   members       CommunityMember[]
   notifications Notification[]
+  warnings      Warning[]
   faqEntries    FaqEntry[]
   joinRequests  CommunityJoinRequest[]
 }
 
 enum NotificationType {
   ROLE_CHANGED
+  // US-032: sent to a member when a moderator issues a warning against them.
+  WARNING
   // US-027: sent to the moderators of a private community when a user asks to join it.
   JOIN_REQUEST_RECEIVED
   // US-027: sent to the requester once a moderator decided on their request.
@@ -55,7 +59,7 @@ enum NotificationType {
 }
 
 // A notification addressed to a single user, retrievable through `GET /api/notifications`.
-// US-031 creates one, inside the role-change transaction, to tell the member their role changed.
+// `ROLE_CHANGED` (US-031) carries the new `role`; `WARNING` (US-032) carries no role.
 model Notification {
   id          String           @id @default(uuid())
   userId      String
@@ -68,6 +72,19 @@ model Notification {
   community   Community        @relation(fields: [communityId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+
+// A moderator-issued warning to a member, scoped to one community (US-032). No reason stored.
+model Warning {
+  id          String    @id @default(uuid())
+  communityId String
+  userId      String // the warned member
+  issuedById  String // the moderator who issued it
+  createdAt   DateTime  @default(now())
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([communityId, userId])
 }
 
 enum SubGroupKind {

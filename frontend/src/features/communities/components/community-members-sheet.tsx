@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { type CommunityMember, type CommunityRole } from '@/types/api'
 import { MoreHorizontal } from 'lucide-react'
 import { toast } from 'sonner'
@@ -32,6 +33,7 @@ import { useChangeMemberRole } from '../api/change-member-role'
 import { useCommunityMembers } from '../api/get-community-members'
 import { ASSIGNABLE_ROLES, ROLE_LABELS, roleBadgeVariant } from '../role-labels'
 import { CommunityJoinRequests } from './community-join-requests'
+import { CommunityMemberProfileDialog } from './community-member-profile-dialog'
 
 type CommunityMembersSheetProps = {
   communityId: string
@@ -59,6 +61,9 @@ export function CommunityMembersSheet({
   } = useCommunityMembers(communityId, open)
   const { data: currentUser } = useCurrentUser()
   const changeRole = useChangeMemberRole(communityId)
+  const [profileMember, setProfileMember] = useState<CommunityMember | null>(
+    null
+  )
 
   const handleRoleChange = (member: CommunityMember, role: CommunityRole) => {
     if (role === member.role) return
@@ -115,7 +120,13 @@ export function CommunityMembersSheet({
                   return (
                     <TableRow key={member.userId}>
                       <TableCell className='font-medium'>
-                        {member.pseudo}
+                        <button
+                          type='button'
+                          onClick={() => setProfileMember(member)}
+                          className='font-medium hover:underline'
+                        >
+                          {member.pseudo}
+                        </button>
                       </TableCell>
                       <TableCell className='text-muted-foreground'>
                         {member.email}
@@ -182,6 +193,14 @@ export function CommunityMembersSheet({
           )}
         </div>
       </SheetContent>
+
+      <CommunityMemberProfileDialog
+        communityId={communityId}
+        member={profileMember}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setProfileMember(null)
+        }}
+      />
     </Sheet>
   )
 }

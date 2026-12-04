@@ -3,6 +3,7 @@ import type {
   CommunityMemberDetails,
   CommunityRole,
   CreateSubGroupProps,
+  MemberActivity,
 } from "../domain/community.types";
 
 /** A community the user belongs to, paired with the role the user holds in it. */
@@ -28,6 +29,17 @@ export interface CommunityRepositoryPort {
   listMemberIds(communityId: string): Promise<string[]>;
   /** Lists every member of the community with their public identity (moderator-only data). */
   listMembers(communityId: string): Promise<CommunityMemberDetails[]>;
+  /** Returns one member's public identity + role, or `null` if they are not a member. */
+  findMemberDetails(communityId: string, userId: string): Promise<CommunityMemberDetails | null>;
+  /** Message activity of one member inside the community (US-032 profile). */
+  getMemberActivity(communityId: string, userId: string): Promise<MemberActivity>;
+  /** Counts the warnings a member has received in the community. */
+  countWarnings(communityId: string, userId: string): Promise<number>;
+  /**
+   * Atomically records a warning against the member and creates the matching `WARNING`
+   * notification, so a warned member is always notified (US-032).
+   */
+  warnMember(communityId: string, userId: string, issuedById: string): Promise<void>;
   /** Counts how many members hold the `MODERATOR` role in the community. */
   countModerators(communityId: string): Promise<number>;
   /** Member count of each given community; a community without members is absent from the map. */
