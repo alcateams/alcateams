@@ -1,6 +1,7 @@
 import { AxiosError } from 'axios'
 import { Link, getRouteApi } from '@tanstack/react-router'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Users } from 'lucide-react'
+import { formatCount, pluralize } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
@@ -53,9 +54,20 @@ export function CommunityPage() {
               {community?.name ?? 'Communauté'}
             </h2>
             {community && (
-              <p className='truncate text-muted-foreground'>
-                {community.description}
-              </p>
+              // On the description line: the header keeps its height, and the count stays visible
+              // when a long description gets truncated.
+              <div className='flex items-center gap-4 text-muted-foreground'>
+                <p className='truncate'>{community.description}</p>
+                <p className='flex shrink-0 items-center gap-1.5 text-sm'>
+                  <Users aria-hidden className='size-3.5' />
+                  <span>
+                    <span className='font-medium text-foreground tabular-nums'>
+                      {formatCount(community.memberCount)}
+                    </span>{' '}
+                    {pluralize(community.memberCount, 'membre', 'membres')}
+                  </span>
+                </p>
+              </div>
             )}
           </div>
           {community && channel && (

@@ -132,6 +132,15 @@ export class CommunityRepository implements CommunityRepositoryPort {
     return database.communityMember.count({ where: { communityId, role: "MODERATOR" } });
   }
 
+  async countMembers(communityIds: string[]): Promise<Map<string, number>> {
+    const groups = await database.communityMember.groupBy({
+      by: ["communityId"],
+      where: { communityId: { in: communityIds } },
+      _count: { _all: true },
+    });
+    return new Map(groups.map((group) => [group.communityId, group._count._all]));
+  }
+
   async removeMember(communityId: string, userId: string): Promise<void> {
     try {
       await database.communityMember.delete({

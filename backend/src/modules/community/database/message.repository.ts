@@ -1,11 +1,23 @@
-import type { Prisma } from "../../../generated/prisma/client";
+import { Prisma } from "../../../generated/prisma/client";
 import { database } from "../../../lib/database";
 import type { CreateMessageProps, MessageProps, RainbowSyncStatus } from "../domain/message.types";
-import type { MessagePage, MessageRepositoryPort } from "./message.repository.port";
+import type {
+  CommunityMessageActivity,
+  MessagePage,
+  MessageRepositoryPort,
+} from "./message.repository.port";
 
 const INCLUDE_AUTHOR = { author: { select: { pseudo: true } } } satisfies Prisma.MessageInclude;
 
 type MessageRecord = Prisma.MessageGetPayload<{ include: typeof INCLUDE_AUTHOR }>;
+
+/** Raw row of the activity query: Postgres returns `COUNT` as a `bigint`. */
+interface ActivityRow {
+  communityId: string;
+  messageCount: bigint;
+  activeMemberCount: bigint;
+  lastMessageAt: Date | null;
+}
 
 function toProps(record: MessageRecord): MessageProps {
   return {
@@ -65,5 +77,43 @@ export class MessageRepository implements MessageRepositoryPort {
       where: { id: messageId },
       data: { rainbowSyncStatus: status, rainbowMessageId },
     });
+  }
+
+  async getActivity(
+    communityIds: string[],
+    since: Date,
+  ): Promise<Map<string, CommunityMessageActivity>> {
+    // `IN ()` is invalid SQL: nothing to query for no community.
+    if (communityIds.length === 0) return new Map();
+
+    // Raw SQL because Prisma's `groupBy` cannot group by a related column (`SubGroup.communityId`)
+    // nor count distinct values. Values are bound as query parameters, never interpolated.
+    // The membership join is a LEFT JOIN: messages of former members still count as activity,
+    // but their authors are not counted as active members (`cm` is NULL for them).
+    const rows = await database.$queryRaw<ActivityRow[]>`
+      SELECT sg."communityId",
+             COUNT(*) FILTER (WHERE m."createdAt" >= ${since}) AS "messageCount",
+             COUNT(DISTINCT m."authorId")
+               FILTER (WHERE m."createdAt" >= ${since} AND cm."userId" IS NOT NULL)
+               AS "activeMemberCount",
+             MAX(m."createdAt") AS "lastMessageAt"
+      FROM "Message" m
+      JOIN "SubGroup" sg ON sg."id" = m."subGroupId"
+      LEFT JOIN "CommunityMember" cm
+        ON cm."communityId" = sg."communityId" AND cm."userId" = m."authorId"
+      WHERE sg."communityId" IN (${Prisma.join(communityIds)})
+      GROUP BY sg."communityId"
+    `;
+
+    return new Map(
+      rows.map((row) => [
+        row.communityId,
+        {
+          messageCount: Number(row.messageCount),
+          activeMemberCount: Number(row.activeMemberCount),
+          lastMessageAt: row.lastMessageAt,
+        },
+      ]),
+    );
   }
 }

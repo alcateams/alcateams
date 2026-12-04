@@ -1,4 +1,6 @@
+import { formatDistanceToNowStrict } from 'date-fns'
 import { type ClassValue, clsx } from 'clsx'
+import { fr } from 'date-fns/locale'
 import { twMerge } from 'tailwind-merge'
 
 export function cn(...inputs: ClassValue[]) {
@@ -11,6 +13,30 @@ export function sleep(ms: number = 1000) {
 
 export function getInitials(name: string) {
   return name.slice(0, 2).toUpperCase()
+}
+
+/** French plural rule: 0 and 1 take the singular ("0 membre", "1 membre", "2 membres"). */
+export function pluralize(count: number, singular: string, plural: string) {
+  return count >= 2 ? plural : singular
+}
+
+/** Exact up to 9 999 ("9 999"), compact beyond ("12,3 k", "1,2 M") so it fits small spaces. */
+export function formatCount(count: number) {
+  return count.toLocaleString(
+    'fr-FR',
+    count >= 10_000
+      ? { notation: 'compact', maximumFractionDigits: 1 }
+      : undefined
+  )
+}
+
+/**
+ * "il y a 5 minutes", or "à l'instant" under a minute. A date slightly in the future, from a
+ * browser clock running behind the server's, also reads "à l'instant" rather than "dans 1 minute".
+ */
+export function formatTimeAgo(date: Date) {
+  if (Date.now() - date.getTime() < 60_000) return "à l'instant"
+  return formatDistanceToNowStrict(date, { locale: fr, addSuffix: true })
 }
 
 /**
