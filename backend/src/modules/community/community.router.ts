@@ -3,6 +3,7 @@ import { RainbowIdentityProvider } from "../auth/rainbow-identity-provider.adapt
 import { requireAuth } from "../auth/require-auth.middleware";
 import { changeMemberRoleHandler } from "./commands/change-member-role/change-member-role.http.controller";
 import { createCommunityHandler } from "./commands/create-community/create-community.http.controller";
+import { excludeMemberHandler } from "./commands/exclude-member/exclude-member.http.controller";
 import {
   createFaqEntryHandler,
   deleteFaqEntryHandler,
@@ -50,6 +51,7 @@ communityRouter.patch(
 communityRouter.get("/:id", requireAuth(identityProvider), getCommunityHandler);
 communityRouter.get("/:id/members", requireAuth(identityProvider), listMembersHandler);
 communityRouter.get("/:id/members/:userId", requireAuth(identityProvider), getMemberHandler);
+communityRouter.delete("/:id/members/:userId", requireAuth(identityProvider), excludeMemberHandler);
 communityRouter.patch(
   "/:id/members/:userId/role",
   requireAuth(identityProvider),

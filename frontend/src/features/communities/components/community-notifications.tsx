@@ -80,6 +80,13 @@ function NotificationText({ notification }: { notification: Notification }) {
           dans {community}.
         </>
       )
+    case 'EXCLUDED':
+      return (
+        <>
+          Vous avez été <span className='font-medium'>exclu</span> de{' '}
+          {community}.
+        </>
+      )
     case 'JOIN_REQUEST_RECEIVED':
       return (
         <>
