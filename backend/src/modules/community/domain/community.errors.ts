@@ -77,3 +77,10 @@ export class GeneralChannelAlreadyExistsError extends Error {
     this.name = "GeneralChannelAlreadyExistsError";
   }
 }
+
+export class MessageNotFoundError extends Error {
+  constructor() {
+    super("Ce message est introuvable");
+    this.name = "MessageNotFoundError";
+  }
+}

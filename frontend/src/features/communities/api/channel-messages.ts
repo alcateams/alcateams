@@ -69,6 +69,8 @@ export const useSendMessage = (
         text,
         author: { id: author?.id ?? '', pseudo: author?.pseudo ?? '' },
         createdAt: new Date().toISOString(),
+        pinnedAt: null,
+        tags: [],
       }
       queryClient.setQueryData<InfiniteData<MessagePage>>(queryKey, (data) => {
         const [newest, ...older] = data?.pages ?? []

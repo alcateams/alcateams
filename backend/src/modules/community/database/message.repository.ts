@@ -1,15 +1,27 @@
 import { Prisma } from "../../../generated/prisma/client";
 import { database } from "../../../lib/database";
-import type { CreateMessageProps, MessageProps, RainbowSyncStatus } from "../domain/message.types";
+import type {
+  CreateMessageProps,
+  MessageProps,
+  RainbowSyncStatus,
+  TagSource,
+} from "../domain/message.types";
 import type {
   CommunityMessageActivity,
   MessagePage,
   MessageRepositoryPort,
 } from "./message.repository.port";
 
-const INCLUDE_AUTHOR = { author: { select: { pseudo: true } } } satisfies Prisma.MessageInclude;
+const INCLUDE_AUTHOR = {
+  author: { select: { pseudo: true } },
+  tags: { select: { tag: true, source: true }, orderBy: { tag: "asc" } },
+} satisfies Prisma.MessageInclude;
 
 type MessageRecord = Prisma.MessageGetPayload<{ include: typeof INCLUDE_AUTHOR }>;
+
+// shortcut: the knowledge base loads every pinned message of a community at once, fine for
+// thousands; page it (like `listBySubGroup`) if a community pins far more.
+const MAX_PINNED = 1000;
 
 /** Raw row of the activity query: Postgres returns `COUNT` as a `bigint`. */
 interface ActivityRow {
@@ -28,6 +40,8 @@ function toProps(record: MessageRecord): MessageProps {
     text: record.text,
     rainbowSyncStatus: record.rainbowSyncStatus,
     createdAt: record.createdAt,
+    pinnedAt: record.pinnedAt,
+    tags: record.tags.map(({ tag, source }) => ({ name: tag, source })),
   };
 }
 
@@ -77,6 +91,48 @@ export class MessageRepository implements MessageRepositoryPort {
       where: { id: messageId },
       data: { rainbowSyncStatus: status, rainbowMessageId },
     });
+  }
+
+  async findById(messageId: string): Promise<MessageProps | null> {
+    const record = await database.message.findUnique({
+      where: { id: messageId },
+      include: INCLUDE_AUTHOR,
+    });
+    return record && toProps(record);
+  }
+
+  async setPinned(messageId: string, pinned: boolean): Promise<void> {
+    if (pinned) {
+      await database.message.updateMany({
+        where: { id: messageId, pinnedAt: null },
+        data: { pinnedAt: new Date() },
+      });
+    } else {
+      await database.message.update({ where: { id: messageId }, data: { pinnedAt: null } });
+    }
+  }
+
+  async replaceTags(messageId: string, tags: string[], source: TagSource): Promise<void> {
+    await database.$transaction([
+      database.messageTag.deleteMany({
+        where: source === "USER" ? { messageId } : { messageId, source },
+      }),
+      // On a model's list, `skipDuplicates` leaves the tags a member already set untouched.
+      database.messageTag.createMany({
+        data: tags.map((tag) => ({ messageId, tag, source })),
+        skipDuplicates: true,
+      }),
+    ]);
+  }
+
+  async listPinned(communityId: string): Promise<MessageProps[]> {
+    const records = await database.message.findMany({
+      where: { pinnedAt: { not: null }, subGroup: { communityId } },
+      include: INCLUDE_AUTHOR,
+      orderBy: [{ pinnedAt: "desc" }, { id: "desc" }],
+      take: MAX_PINNED,
+    });
+    return records.map(toProps);
   }
 
   async getActivity(

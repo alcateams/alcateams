@@ -6,13 +6,17 @@ import {
 } from '@tanstack/react-query'
 import { type Message, type MessagePage } from '@/types/api'
 import { fr } from 'date-fns/locale'
+import { Pin } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { PENDING_MESSAGE_PREFIX } from '../../api/channel-messages'
+import { MessageTags } from './message-tags'
 
 type MessageListProps = {
   query: UseInfiniteQueryResult<InfiniteData<MessagePage>>
   currentUserId: string | undefined
+  /** Opens the pin dialog for a message. */
+  onPin: (message: Message) => void
   className?: string
 }
 
@@ -37,6 +41,7 @@ function groupByDay(messages: Message[]) {
 export function MessageList({
   query,
   currentUserId,
+  onPin,
   className,
 }: MessageListProps) {
   const {
@@ -95,6 +100,7 @@ export function MessageList({
               key={message.id}
               message={message}
               isOwn={message.author.id === currentUserId}
+              onPin={onPin}
             />
           ))}
           <div className='py-1 text-center text-xs text-muted-foreground'>
@@ -123,21 +129,24 @@ export function MessageList({
 function MessageBubble({
   message,
   isOwn,
+  onPin,
 }: {
   message: Message
   isOwn: boolean
+  onPin: (message: Message) => void
 }) {
   const isPending = message.id.startsWith(PENDING_MESSAGE_PREFIX)
+  const isPinned = message.pinnedAt !== null
   const createdAt = new Date(message.createdAt)
 
   return (
     <div
       className={cn(
-        'flex max-w-[80%] flex-col gap-1 sm:max-w-md',
+        'group flex max-w-[80%] flex-col gap-1 sm:max-w-md',
         isOwn ? 'items-end self-end' : 'items-start self-start'
       )}
     >
-      <div className='flex items-baseline gap-2 px-1 text-xs text-muted-foreground'>
+      <div className='flex items-center gap-2 px-1 text-xs text-muted-foreground'>
         <span className='font-medium text-foreground'>
           {isOwn ? 'Vous' : message.author.pseudo}
         </span>
@@ -147,6 +156,23 @@ function MessageBubble({
         >
           {isPending ? 'Envoi…' : format(createdAt, 'HH:mm')}
         </time>
+        {!isPending && (
+          <button
+            type='button'
+            onClick={() => onPin(message)}
+            title={isPinned ? 'Modifier l’épingle' : 'Épingler'}
+            aria-label={isPinned ? 'Modifier l’épingle' : 'Épingler'}
+            className={cn(
+              'rounded-sm p-0.5 hover:bg-accent hover:text-accent-foreground focus-visible:opacity-100',
+              // Pinned messages always show their pin; others reveal it on hover.
+              isPinned
+                ? 'text-primary'
+                : 'opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100'
+            )}
+          >
+            <Pin className={cn('size-3.5', isPinned && 'fill-current')} />
+          </button>
+        )}
       </div>
       <p
         className={cn(
@@ -159,6 +185,7 @@ function MessageBubble({
       >
         {message.text}
       </p>
+      <MessageTags tags={message.tags} className='px-1' />
     </div>
   )
 }

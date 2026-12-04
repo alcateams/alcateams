@@ -1,4 +1,9 @@
-import type { CreateMessageProps, MessageProps, RainbowSyncStatus } from "../domain/message.types";
+import type {
+  CreateMessageProps,
+  MessageProps,
+  RainbowSyncStatus,
+  TagSource,
+} from "../domain/message.types";
 
 export interface MessagePage {
   /** Newest first. */
@@ -34,4 +39,15 @@ export interface MessageRepositoryPort {
    * message is absent from the map.
    */
   getActivity(communityIds: string[], since: Date): Promise<Map<string, CommunityMessageActivity>>;
+  findById(messageId: string): Promise<MessageProps | null>;
+  /** Pins or unpins a message; pinning an already pinned message keeps its original date. */
+  setPinned(messageId: string, pinned: boolean): Promise<void>;
+  /**
+   * Replaces the message's tags set by `source` with `tags` (already normalized). A member's
+   * list is authoritative: it also drops or takes over the model's tags. A model's list never
+   * touches the tags a member set.
+   */
+  replaceTags(messageId: string, tags: string[], source: TagSource): Promise<void>;
+  /** The community's pinned messages, most recently pinned first. */
+  listPinned(communityId: string): Promise<MessageProps[]>;
 }

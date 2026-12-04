@@ -1,8 +1,9 @@
 import { AxiosError } from 'axios'
 import { Link, getRouteApi } from '@tanstack/react-router'
-import { ArrowLeft, Users } from 'lucide-react'
+import { ArrowLeft, BookOpen, MessagesSquare, Users } from 'lucide-react'
 import { formatCount, pluralize } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
@@ -13,12 +14,13 @@ import { useCommunity } from '../api/get-community'
 import { ChannelList, ChannelSelect } from './components/channel-list'
 import { ChannelThread } from './components/channel-thread'
 import { CommunitySearchForm } from './components/community-search-form'
+import { KnowledgeBase } from './components/knowledge-base'
 
 const route = getRouteApi('/_authenticated/communities/$communityId')
 
 export function CommunityPage() {
   const { communityId } = route.useParams()
-  const { channel: channelId } = route.useSearch()
+  const { channel: channelId, tab } = route.useSearch()
   const navigate = route.useNavigate()
   const { data: community, isLoading, error } = useCommunity(communityId)
 
@@ -86,25 +88,59 @@ export function CommunityPage() {
         {error && <CommunityError error={error} />}
 
         {community && channel && (
-          <section className='flex min-h-0 flex-1 flex-col gap-4 sm:flex-row sm:gap-6'>
-            <ChannelList
-              channels={community.subGroups}
-              selectedId={channel.id}
-              onSelect={selectChannel}
-              className='hidden sm:flex'
-            />
-            <ChannelSelect
-              channels={community.subGroups}
-              selectedId={channel.id}
-              onSelect={selectChannel}
-              className='sm:hidden'
-            />
-            <ChannelThread
-              key={channel.id}
-              communityId={community.id}
-              channel={channel}
-            />
-          </section>
+          <Tabs
+            value={tab ?? 'channels'}
+            onValueChange={(value) =>
+              navigate({
+                search: {
+                  channel: channelId,
+                  tab: value === 'knowledge' ? 'knowledge' : undefined,
+                },
+                replace: true,
+              })
+            }
+            className='min-h-0 flex-1 gap-4'
+          >
+            <TabsList className='flex-none'>
+              <TabsTrigger value='channels'>
+                <MessagesSquare /> Canaux
+              </TabsTrigger>
+              <TabsTrigger value='knowledge'>
+                <BookOpen /> Base de connaissance
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent
+              value='channels'
+              className='flex min-h-0 flex-col gap-4 sm:flex-row sm:gap-6'
+            >
+              <ChannelList
+                channels={community.subGroups}
+                selectedId={channel.id}
+                onSelect={selectChannel}
+                className='hidden sm:flex'
+              />
+              <ChannelSelect
+                channels={community.subGroups}
+                selectedId={channel.id}
+                onSelect={selectChannel}
+                className='sm:hidden'
+              />
+              <ChannelThread
+                key={channel.id}
+                communityId={community.id}
+                channel={channel}
+              />
+            </TabsContent>
+
+            <TabsContent value='knowledge' className='flex min-h-0 flex-col'>
+              <KnowledgeBase
+                communityId={community.id}
+                onOpenChannel={selectChannel}
+                className='min-h-0 flex-1'
+              />
+            </TabsContent>
+          </Tabs>
         )}
       </Main>
     </>

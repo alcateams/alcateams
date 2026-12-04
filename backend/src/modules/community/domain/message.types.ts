@@ -1,6 +1,14 @@
 /** Whether a message has been mirrored to the sub-group's Rainbow bubble yet. */
 export type RainbowSyncStatus = "PENDING" | "SYNCED" | "FAILED";
 
+/** Who set a tag: a member, or a model tagging messages automatically. */
+export type TagSource = "USER" | "AI";
+
+export interface MessageTag {
+  name: string;
+  source: TagSource;
+}
+
 export interface MessageProps {
   id: string;
   subGroupId: string;
@@ -9,6 +17,22 @@ export interface MessageProps {
   text: string;
   rainbowSyncStatus: RainbowSyncStatus;
   createdAt: Date;
+  /** Pinned messages make up the community's knowledge base. */
+  pinnedAt: Date | null;
+  /** Sorted by name. */
+  tags: MessageTag[];
+}
+
+export const MAX_TAGS = 5;
+export const MAX_TAG_LENGTH = 30;
+
+/**
+ * Normalizes tags whatever sets them (a member or a model): trimmed, lowercased, without a
+ * leading `#`, deduplicated and sorted, so "Ouverture" and "#ouverture" are one tag.
+ */
+export function normalizeTags(tags: string[]): string[] {
+  const names = tags.map((tag) => tag.trim().replace(/^#+/, "").trim().toLowerCase());
+  return [...new Set(names.filter(Boolean))].sort();
 }
 
 export interface CreateMessageProps {
