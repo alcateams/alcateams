@@ -2,6 +2,7 @@ import { Router } from "express";
 import { RainbowIdentityProvider } from "../auth/rainbow-identity-provider.adapter";
 import { requireAuth } from "../auth/require-auth.middleware";
 import { changeMemberRoleHandler } from "./commands/change-member-role/change-member-role.http.controller";
+import { changeCommunityVisibilityHandler } from "./commands/change-community-visibility/change-community-visibility.http.controller";
 import { createCommunityHandler } from "./commands/create-community/create-community.http.controller";
 import {
   createFaqEntryHandler,
@@ -46,6 +47,11 @@ communityRouter.patch(
   "/:id/join-requests/:userId",
   requireAuth(identityProvider),
   decideJoinRequestHandler,
+);
+communityRouter.patch(
+    "/:id/visibility",
+    requireAuth(identityProvider),
+    changeCommunityVisibilityHandler,
 );
 communityRouter.get("/:id", requireAuth(identityProvider), getCommunityHandler);
 communityRouter.get("/:id/members", requireAuth(identityProvider), listMembersHandler);

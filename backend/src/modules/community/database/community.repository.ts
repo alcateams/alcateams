@@ -69,6 +69,23 @@ export class CommunityRepository implements CommunityRepositoryPort {
     return record ? toEntity(record) : null;
   }
 
+  async updateVisibility(communityId: string, isPrivate: boolean): Promise<void> {
+    try {
+      await database.community.update({
+        where: { id: communityId },
+        data: { isPrivate },
+      });
+    } catch (error) {
+      if (
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === RECORD_NOT_FOUND
+      ) {
+        throw new CommunityNotFoundError();
+      }
+      throw error;
+    }
+  }
+
   async listForUser(userId: string): Promise<Community[]> {
     const records = await database.community.findMany({
       where: { members: { some: { userId } } },

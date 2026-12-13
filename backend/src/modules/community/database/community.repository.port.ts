@@ -17,6 +17,8 @@ export interface CommunityRepositoryPort {
   save(community: Community, creatorId: string): Promise<Community>;
   findByName(name: string): Promise<Community | null>;
   findById(id: string): Promise<Community | null>;
+  /** Updates whether a community is private or public. */
+  updateVisibility(communityId: string, isPrivate: boolean): Promise<void>;
   listForUser(userId: string): Promise<Community[]>;
   /** Lists the user's communities together with the role the user holds in each one. */
   listForUserWithRole(userId: string): Promise<CommunityWithRole[]>;
