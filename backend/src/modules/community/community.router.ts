@@ -49,9 +49,9 @@ communityRouter.patch(
   decideJoinRequestHandler,
 );
 communityRouter.patch(
-    "/:id/visibility",
-    requireAuth(identityProvider),
-    changeCommunityVisibilityHandler,
+  "/:id/visibility",
+  requireAuth(identityProvider),
+  changeCommunityVisibilityHandler,
 );
 communityRouter.get("/:id", requireAuth(identityProvider), getCommunityHandler);
 communityRouter.get("/:id/members", requireAuth(identityProvider), listMembersHandler);

@@ -77,8 +77,8 @@ export class CommunityRepository implements CommunityRepositoryPort {
       });
     } catch (error) {
       if (
-          error instanceof Prisma.PrismaClientKnownRequestError &&
-          error.code === RECORD_NOT_FOUND
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === RECORD_NOT_FOUND
       ) {
         throw new CommunityNotFoundError();
       }
