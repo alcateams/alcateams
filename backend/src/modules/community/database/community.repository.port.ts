@@ -75,4 +75,6 @@ export interface CommunityRepositoryPort {
   isSubGroupMember(subGroupId: string, userId: string): Promise<boolean>;
   /** Ids of the community's sub-groups the user has joined. */
   listJoinedSubGroupIds(communityId: string, userId: string): Promise<string[]>;
+  /** Ids of every sub-group the user has joined, across all communities. */
+  listJoinedSubGroupIdsForUser(userId: string): Promise<string[]>;
 }

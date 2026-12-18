@@ -11,6 +11,8 @@ import { EMPTY_ACTIVITY_STATS, loadActivityStats } from "../../services/communit
 export interface MyCommunity extends CommunityWithRole {
   /** Pending join requests; always 0 where the user isn't a moderator, as they can't decide. */
   pendingJoinRequestCount: number;
+  /** Ids of this community's channels the user joined. */
+  joinedSubGroupIds: string[];
   /** Shown on the community's card, so the user sees its activity without opening it. */
   stats: CommunityActivityStats;
 }
@@ -30,18 +32,23 @@ export class ListMyCommunitiesUseCase {
     const moderatedIds = communities
       .filter((entry) => MODERATION_ROLES.includes(entry.myRole))
       .map((entry) => entry.community.id);
-    const [pendingCounts, stats] = await Promise.all([
+    const [pendingCounts, stats, joinedSubGroupIds] = await Promise.all([
       this.joinRequestRepository.countPending(moderatedIds),
       loadActivityStats(
         this.communityRepository,
         this.messageRepository,
         communities.map((entry) => entry.community.id),
       ),
+      this.communityRepository.listJoinedSubGroupIdsForUser(userId),
     ]);
+    const joined = new Set(joinedSubGroupIds);
 
     return communities.map((entry) => ({
       ...entry,
       pendingJoinRequestCount: pendingCounts.get(entry.community.id) ?? 0,
+      joinedSubGroupIds: entry.community.subGroups
+        .map((subGroup) => subGroup.id)
+        .filter((id) => joined.has(id)),
       stats: stats.get(entry.community.id) ?? EMPTY_ACTIVITY_STATS,
     }));
   }

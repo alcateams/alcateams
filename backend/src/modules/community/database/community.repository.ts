@@ -332,6 +332,14 @@ export class CommunityRepository implements CommunityRepositoryPort {
     return rows.map((row) => row.subGroupId);
   }
 
+  async listJoinedSubGroupIdsForUser(userId: string): Promise<string[]> {
+    const rows = await database.subGroupMember.findMany({
+      where: { userId },
+      select: { subGroupId: true },
+    });
+    return rows.map((row) => row.subGroupId);
+  }
+
   async countMembers(communityIds: string[]): Promise<Map<string, number>> {
     const groups = await database.communityMember.groupBy({
       by: ["communityId"],

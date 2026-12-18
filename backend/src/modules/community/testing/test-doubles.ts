@@ -63,6 +63,9 @@ export const makeCommunityRepository = () =>
     addSubGroupMember: vi.fn<CommunityRepositoryPort["addSubGroupMember"]>(async () => {}),
     isSubGroupMember: vi.fn<CommunityRepositoryPort["isSubGroupMember"]>(async () => true),
     listJoinedSubGroupIds: vi.fn<CommunityRepositoryPort["listJoinedSubGroupIds"]>(async () => []),
+    listJoinedSubGroupIdsForUser: vi.fn<CommunityRepositoryPort["listJoinedSubGroupIdsForUser"]>(
+      async () => [],
+    ),
   }) satisfies CommunityRepositoryPort;
 
 export const makeJoinRequestRepository = () =>

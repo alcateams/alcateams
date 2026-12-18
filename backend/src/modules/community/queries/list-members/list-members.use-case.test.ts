@@ -49,6 +49,7 @@ const makeRepository = (options: {
     addSubGroupMember: vi.fn(async () => {}),
     isSubGroupMember: vi.fn(async () => false),
     listJoinedSubGroupIds: vi.fn(async () => []),
+    listJoinedSubGroupIdsForUser: vi.fn(async () => []),
   }) satisfies CommunityRepositoryPort;
 
 const run = (repository: CommunityRepositoryPort) =>

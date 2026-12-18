@@ -44,6 +44,7 @@ export interface CommunityWithRoleResponse extends CommunityResponse {
   myRole: CommunityRole;
   /** Pending join requests, only counted for the communities the caller moderates. */
   pendingJoinRequestCount: number;
+  subGroups: (SubGroupResponse & { joined: boolean })[];
   stats: CommunityActivityStatsResponse;
 }
 
@@ -150,6 +151,10 @@ export function toCommunityActivityStatsResponse(
 export function toCommunityWithRoleResponse(entry: MyCommunity): CommunityWithRoleResponse {
   return {
     ...toCommunityResponse(entry.community),
+    subGroups: entry.community.subGroups.map((subGroup) => ({
+      ...toSubGroupResponse(subGroup),
+      joined: entry.joinedSubGroupIds.includes(subGroup.id),
+    })),
     myRole: entry.myRole,
     pendingJoinRequestCount: entry.pendingJoinRequestCount,
     stats: toCommunityActivityStatsResponse(entry.stats),
