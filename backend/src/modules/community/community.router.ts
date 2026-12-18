@@ -34,6 +34,7 @@ import { listMembersHandler } from "./queries/list-members/list-members.http.con
 import { listMessagesHandler } from "./queries/list-messages/list-messages.http.controller";
 import { listMyCommunitiesHandler } from "./queries/list-my-communities/list-my-communities.http.controller";
 import { searchMessagesHandler } from "./queries/search-messages/search-messages.http.controller";
+import { searchFilesHandler } from "./queries/search-files/search-files.http.controller";
 import { searchCommunitiesHandler } from "./queries/search-communities/search-communities.http.controller";
 
 const identityProvider = new RainbowIdentityProvider();
@@ -119,3 +120,4 @@ communityRouter.delete("/:id/faq/:entryId", requireAuth(identityProvider), delet
 export const searchRouter = Router();
 
 searchRouter.get("/messages", requireAuth(identityProvider), searchMessagesHandler);
+searchRouter.get("/files", requireAuth(identityProvider), searchFilesHandler);
