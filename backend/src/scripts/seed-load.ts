@@ -106,13 +106,16 @@ async function insert(table: string, columns: Record<string, [type: string, valu
   }
 }
 
+// Seeded communities carry the prefix in their id, so a run that failed before writing their
+// channels is still found. The channel lookup finds seeds made before ids were prefixed.
 const seededCommunityIds = async () =>
   (
-    await pool.query<{ communityId: string }>(
-      `SELECT DISTINCT "communityId" FROM "SubGroup" WHERE "rainbowBubbleId" LIKE $1`,
+    await pool.query<{ id: string }>(
+      `SELECT id FROM "Community" WHERE id LIKE $1
+       UNION SELECT "communityId" FROM "SubGroup" WHERE "rainbowBubbleId" LIKE $1`,
       [`${PREFIX}%`],
     )
-  ).rows.map((row) => row.communityId);
+  ).rows.map((row) => row.id);
 
 /** Waits until Meilisearch has processed every task on the messages index. */
 async function waitForSearchTasks(config: MeilisearchConfig, label: string) {
@@ -231,7 +234,7 @@ async function seed() {
     const round = Math.floor(i / templates.communities.length);
     return {
       ...template,
-      id: randomUUID(),
+      id: `${PREFIX}${randomUUID()}`,
       name:
         round === 0
           ? template.name
@@ -395,6 +398,11 @@ async function seed() {
   let typos = 0;
   let textBytes = 0;
   const inFlight = new Set<Promise<void>>();
+  // On a failed batch, let the others settle before `pool.end()`, so only the first error shows.
+  const stopWriting = async (error: unknown): Promise<never> => {
+    await Promise.allSettled(inFlight);
+    throw error;
+  };
   for (let done = 0; done < COUNT; done += BATCH) {
     const size = Math.min(BATCH, COUNT - done);
     const batch = {
@@ -440,9 +448,9 @@ async function seed() {
       inFlight.delete(write);
     });
     inFlight.add(write);
-    if (inFlight.size >= CONCURRENCY) await Promise.race(inFlight);
+    if (inFlight.size >= CONCURRENCY) await Promise.race(inFlight).catch(stopWriting);
   }
-  await Promise.all(inFlight);
+  await Promise.all(inFlight).catch(stopWriting);
   timings.db = Date.now() - started;
   console.log();
 

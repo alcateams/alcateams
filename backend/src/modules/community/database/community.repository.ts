@@ -106,28 +106,34 @@ export class CommunityRepository implements CommunityRepositoryPort {
     const notJoined = { ...matches, members: { none: { userId } } };
     const joined = { ...matches, members: { some: { userId } } };
     // Two ordered sets laid end to end: the page may straddle the boundary between them.
-    const notJoinedCount = await database.community.count({ where: notJoined });
-    const first =
-      offset < notJoinedCount
-        ? await database.community.findMany({
-            where: notJoined,
-            include: INCLUDE_SUB_GROUPS,
-            orderBy: { name: "asc" },
-            skip: offset,
-            take: limit,
-          })
-        : [];
-    const rest =
-      first.length < limit
-        ? await database.community.findMany({
-            where: joined,
-            include: INCLUDE_SUB_GROUPS,
-            orderBy: { name: "asc" },
-            skip: Math.max(0, offset - notJoinedCount),
-            take: limit - first.length,
-          })
-        : [];
-    return [...first, ...rest].map(toEntity);
+    // One snapshot for the count and both reads, so a join in between cannot shift the boundary.
+    return database.$transaction(
+      async (tx) => {
+        const notJoinedCount = await tx.community.count({ where: notJoined });
+        const first =
+          offset < notJoinedCount
+            ? await tx.community.findMany({
+                where: notJoined,
+                include: INCLUDE_SUB_GROUPS,
+                orderBy: { name: "asc" },
+                skip: offset,
+                take: limit,
+              })
+            : [];
+        const rest =
+          first.length < limit
+            ? await tx.community.findMany({
+                where: joined,
+                include: INCLUDE_SUB_GROUPS,
+                orderBy: { name: "asc" },
+                skip: Math.max(0, offset - notJoinedCount),
+                take: limit - first.length,
+              })
+            : [];
+        return [...first, ...rest].map(toEntity);
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
   }
 
   async listForUserWithRole(userId: string): Promise<CommunityWithRole[]> {
