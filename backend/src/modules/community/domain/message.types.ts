@@ -9,6 +9,15 @@ export interface MessageTag {
   source: TagSource;
 }
 
+/** An image shared in a message: its bytes live in Rainbow's file storage. */
+export interface MessageImage {
+  rainbowFileId: string;
+  fileName: string;
+  mimeType: string;
+  /** In bytes. */
+  size: number;
+}
+
 export interface MessageProps {
   id: string;
   subGroupId: string;
@@ -21,6 +30,8 @@ export interface MessageProps {
   pinnedAt: Date | null;
   /** Sorted by name. */
   tags: MessageTag[];
+  /** The shared image, if any (US-054). */
+  image: MessageImage | null;
 }
 
 export const MAX_TAGS = 5;
@@ -48,4 +59,5 @@ export interface CreateMessageProps {
   subGroupId: string;
   authorId: string;
   text: string;
+  image?: MessageImage;
 }

@@ -63,6 +63,28 @@ describe("RainbowMessagingProvider", () => {
     expect(bodies[3]).toEqual({ message: { body: "Bonjour", lang: "fr" } });
   });
 
+  it("attaches a stored file to the message, as Rainbow describes attachments", async () => {
+    const { fetchMock } = stubRainbow();
+
+    await new RainbowMessagingProvider().sendMessage("token", "user-1", {
+      ...message,
+      attachment: { fileId: "file-1", fileName: "photo.png", mimeType: "image/png", size: 42 },
+    });
+
+    expect(JSON.parse(String(fetchMock.mock.calls[3]?.[1]?.body))).toEqual({
+      message: {
+        body: "Bonjour",
+        lang: "fr",
+        attachment: {
+          url: "https://rainbow.test/api/rainbow/fileserver/v1.0/files/file-1",
+          mime: "image/png",
+          filename: "photo.png",
+          filesize: 42,
+        },
+      },
+    });
+  });
+
   it("closes the connection and reports the failing step when sending fails", async () => {
     const { calls } = stubRainbow({
       "POST /api/rainbow/ucs/v1.0/connections/cnx-1/rooms/room-1/join": Response.json(

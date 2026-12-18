@@ -1,12 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  ImageTooLargeError,
   NotCommunityMemberError,
   NotSubGroupMemberError,
   SubGroupNotFoundError,
+  UnsupportedImageError,
 } from "../../domain/community.errors";
+import { MAX_IMAGE_SIZE } from "../../domain/image";
+import { FileUploadFailedError } from "../../provider/file-storage.errors";
 import {
   makeCommunity,
   makeCommunityRepository,
+  makeFileStorage,
   makeMessageIndexer,
   makeMessageRepository,
   makeMessagingProvider,
@@ -27,8 +32,9 @@ const setup = () => {
   const messages = makeMessageRepository();
   const messaging = makeMessagingProvider();
   const indexer = makeMessageIndexer();
-  const useCase = new SendMessageUseCase(communities, messages, messaging, indexer);
-  return { communities, messages, messaging, indexer, useCase };
+  const fileStorage = makeFileStorage();
+  const useCase = new SendMessageUseCase(communities, messages, messaging, indexer, fileStorage);
+  return { communities, messages, messaging, indexer, fileStorage, useCase };
 };
 
 describe("SendMessageUseCase", () => {
@@ -117,5 +123,90 @@ describe("SendMessageUseCase", () => {
       SubGroupNotFoundError,
     );
     expect(messages.save).not.toHaveBeenCalled();
+  });
+
+  describe("with an image (US-054)", () => {
+    const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]);
+    const imageInput = { ...input, text: "", image: { clientName: "Vacances.PNG", data: PNG } };
+
+    it("stores the image in Rainbow for the bubble, then saves the message with it", async () => {
+      const { fileStorage, messages, useCase } = setup();
+
+      await useCase.execute(imageInput);
+
+      expect(fileStorage.upload).toHaveBeenCalledWith("user-token", {
+        bubbleId: "bubble-sub-1",
+        fileName: "Vacances.png",
+        extension: "png",
+        data: PNG,
+      });
+      expect(messages.save).toHaveBeenCalledWith({
+        subGroupId: "sub-1",
+        authorId: "user-1",
+        text: "",
+        image: {
+          rainbowFileId: "rainbow-file-1",
+          fileName: "Vacances.png",
+          mimeType: "image/png",
+          size: PNG.byteLength,
+        },
+      });
+    });
+
+    it("posts the image in the bubble as an attachment, announced by its name", async () => {
+      const { messaging, useCase } = setup();
+
+      const { delivery } = await useCase.execute(imageInput);
+      await delivery;
+
+      expect(messaging.sendMessage).toHaveBeenCalledWith("user-token", "user-1", {
+        bubbleId: "bubble-sub-1",
+        text: "📷 Vacances.png",
+        attachment: {
+          fileId: "rainbow-file-1",
+          fileName: "Vacances.png",
+          mimeType: "image/png",
+          size: PNG.byteLength,
+        },
+      });
+    });
+
+    it("rejects a file that is not a supported image, before storing anything", async () => {
+      const { fileStorage, messages, useCase } = setup();
+      const svg = new TextEncoder().encode("<svg onload='alert(1)'/>");
+
+      await expect(
+        useCase.execute({ ...imageInput, image: { clientName: "x.png", data: svg } }),
+      ).rejects.toThrow(UnsupportedImageError);
+      expect(fileStorage.upload).not.toHaveBeenCalled();
+      expect(messages.save).not.toHaveBeenCalled();
+    });
+
+    it("rejects an image over the size limit", async () => {
+      const { fileStorage, useCase } = setup();
+      const huge = new Uint8Array(MAX_IMAGE_SIZE + 1);
+      huge.set(PNG);
+
+      await expect(useCase.execute({ ...imageInput, image: { data: huge } })).rejects.toThrow(
+        ImageTooLargeError,
+      );
+      expect(fileStorage.upload).not.toHaveBeenCalled();
+    });
+
+    it("saves no message when Rainbow refuses the image", async () => {
+      const { fileStorage, messages, useCase } = setup();
+      fileStorage.upload.mockRejectedValue(new FileUploadFailedError("quota"));
+
+      await expect(useCase.execute(imageInput)).rejects.toThrow(FileUploadFailedError);
+      expect(messages.save).not.toHaveBeenCalled();
+    });
+
+    it("checks sub-group membership before storing the image", async () => {
+      const { communities, fileStorage, useCase } = setup();
+      communities.isSubGroupMember.mockResolvedValue(false);
+
+      await expect(useCase.execute(imageInput)).rejects.toThrow(NotSubGroupMemberError);
+      expect(fileStorage.upload).not.toHaveBeenCalled();
+    });
   });
 });

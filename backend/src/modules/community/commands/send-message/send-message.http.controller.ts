@@ -9,15 +9,17 @@ import {
   SubGroupNotFoundError,
 } from "../../domain/community.errors";
 import { createMessageIndexer } from "../../provider/search-engine";
+import { RainbowFileStorage } from "../../provider/rainbow-file-storage.adapter";
 import { RainbowMessagingProvider } from "../../provider/rainbow-messaging-provider.adapter";
 import { sendMessageDto } from "./send-message.request.dto";
 import { SendMessageUseCase } from "./send-message.use-case";
 
-const sendMessageUseCase = new SendMessageUseCase(
+export const sendMessageUseCase = new SendMessageUseCase(
   new CommunityRepository(),
   new MessageRepository(),
   new RainbowMessagingProvider(),
   createMessageIndexer(),
+  new RainbowFileStorage(),
 );
 
 export const sendMessageHandler = async (req: Request, res: Response) => {

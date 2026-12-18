@@ -17,6 +17,7 @@ import type {
 const INCLUDE_AUTHOR = {
   author: { select: { pseudo: true } },
   tags: { select: { tag: true, source: true }, orderBy: { tag: "asc" } },
+  image: { select: { rainbowFileId: true, fileName: true, mimeType: true, size: true } },
 } satisfies Prisma.MessageInclude;
 
 type MessageRecord = Prisma.MessageGetPayload<{ include: typeof INCLUDE_AUTHOR }>;
@@ -53,6 +54,7 @@ function toProps(record: MessageRecord): MessageProps {
     createdAt: record.createdAt,
     pinnedAt: record.pinnedAt,
     tags: record.tags.map(({ tag, source }) => ({ name: tag, source })),
+    image: record.image,
   };
 }
 
@@ -73,8 +75,12 @@ function tagWrites(messageId: string, tags: string[], source: TagSource) {
 }
 
 export class MessageRepository implements MessageRepositoryPort {
-  async save(message: CreateMessageProps): Promise<MessageProps> {
-    const record = await database.message.create({ data: message, include: INCLUDE_AUTHOR });
+  async save({ image, ...message }: CreateMessageProps): Promise<MessageProps> {
+    // A nested create: the message and its image are written atomically.
+    const record = await database.message.create({
+      data: { ...message, ...(image && { image: { create: image } }) },
+      include: INCLUDE_AUTHOR,
+    });
     return toProps(record);
   }
 

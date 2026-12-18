@@ -1,6 +1,7 @@
 import type { MessageProps } from "../domain/message.types";
 
-export interface IndexedMessage extends MessageProps {
+/** A message as indexed for search; a shared image isn't searchable. */
+export interface IndexedMessage extends Omit<MessageProps, "image"> {
   communityId: string;
 }
 

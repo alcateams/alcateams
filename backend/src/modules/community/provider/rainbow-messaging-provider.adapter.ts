@@ -1,6 +1,11 @@
 import { rainbowConfig } from "../../../config/rainbow.config";
 import { MessageDeliveryFailedError } from "./messaging-provider.errors";
-import type { MessagingProviderPort, OutgoingMessage } from "./messaging-provider.port";
+import type {
+  MessagingProviderPort,
+  OutgoingAttachment,
+  OutgoingMessage,
+} from "./messaging-provider.port";
+import { rainbowFileContentPath } from "./rainbow-file-storage.adapter";
 import {
   RAINBOW_REQUEST_TIMEOUT_MS,
   rainbowUserHeaders,
@@ -10,6 +15,20 @@ import {
 type RainbowData<T> = { data: T };
 
 const S2S_CONNECTIONS_ENDPOINT = "/api/rainbow/ucs/v1.0/connections";
+
+/**
+ * A file shared in a message, in the shape Rainbow gives the attachments of the messages it
+ * delivers over S2S (`message.attachment`, an XMPP "out of band" file: its URL, type, name and
+ * size), which Rainbow clients display as the file itself.
+ */
+function toRainbowAttachment(attachment: OutgoingAttachment) {
+  return {
+    url: `${rainbowConfig.host}${rainbowFileContentPath(attachment.fileId)}`,
+    mime: attachment.mimeType,
+    filename: attachment.fileName,
+    filesize: attachment.size,
+  };
+}
 
 /**
  * Sends bubble messages through Rainbow's server-to-server (S2S) REST API, the only REST route
@@ -59,7 +78,13 @@ export class RainbowMessagingProvider implements MessagingProviderPort {
         "send",
         "POST",
         `${S2S_CONNECTIONS_ENDPOINT}/${connectionId}/conversations/${conversationId}/messages`,
-        { message: { body: message.text, lang: "fr" } },
+        {
+          message: {
+            body: message.text,
+            lang: "fr",
+            ...(message.attachment && { attachment: toRainbowAttachment(message.attachment) }),
+          },
+        },
       );
     } finally {
       await this.closeConnection(userToken, connectionId);

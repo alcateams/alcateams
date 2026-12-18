@@ -84,6 +84,8 @@ export interface MessageResponse {
   createdAt: string;
   pinnedAt: string | null;
   tags: MessageTag[];
+  /** The shared image's details; its content is at `GET …/messages/:messageId/image`. */
+  image: { fileName: string; mimeType: string; size: number } | null;
 }
 
 export interface KnowledgeEntryResponse extends MessageResponse {
@@ -189,6 +191,12 @@ export function toMessageResponse(message: MessageProps): MessageResponse {
     createdAt: message.createdAt.toISOString(),
     pinnedAt: message.pinnedAt?.toISOString() ?? null,
     tags: message.tags,
+    // The Rainbow file id stays internal: clients load the image through our API.
+    image: message.image && {
+      fileName: message.image.fileName,
+      mimeType: message.image.mimeType,
+      size: message.image.size,
+    },
   };
 }
 

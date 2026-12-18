@@ -98,15 +98,15 @@ enum SubGroupKind {
 // A thematic sub-group ("sous-groupe") of a community, backed by one Rainbow bubble
 // (the "bulle": a place of exchange around a precise subject).
 model SubGroup {
-  id              String       @id @default(uuid())
+  id              String           @id @default(uuid())
   communityId     String
   name            String
   theme           String
-  kind            SubGroupKind @default(THEMATIC)
-  rainbowBubbleId String       @unique
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
-  community       Community    @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  kind            SubGroupKind     @default(THEMATIC)
+  rainbowBubbleId String           @unique
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  community       Community        @relation(fields: [communityId], references: [id], onDelete: Cascade)
   messages        Message[]
   members         SubGroupMember[]
 
@@ -178,8 +178,21 @@ model Message {
   subGroup          SubGroup          @relation(fields: [subGroupId], references: [id], onDelete: Cascade)
   author            User              @relation(fields: [authorId], references: [id], onDelete: Cascade)
   tags              MessageTag[]
+  // Set when the message shares an image (US-054).
+  image             MessageImage?
 
   @@index([subGroupId, createdAt])
+}
+
+// An image shared in a sub-group (US-054). Its bytes live in Rainbow's file storage, shared with
+// the sub-group's bubble: only its Rainbow file id and metadata are kept here.
+model MessageImage {
+  messageId     String  @id
+  rainbowFileId String
+  fileName      String
+  mimeType      String
+  size          Int
+  message       Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
 }
 
 // Who wrote a tag or a FAQ entry: a member, or (later) a model writing them automatically.

@@ -19,6 +19,11 @@ import {
   unpinMessageHandler,
 } from "./commands/pin-message/pin-message.http.controller";
 import { requestToJoinHandler } from "./commands/request-to-join/request-to-join.http.controller";
+import {
+  handleImageBodyError,
+  readImageBody,
+  sendImageHandler,
+} from "./commands/send-image/send-image.http.controller";
 import { sendMessageHandler } from "./commands/send-message/send-message.http.controller";
 import { warnMemberHandler } from "./commands/warn-member/warn-member.http.controller";
 import { getCommunityActivityHandler } from "./queries/get-community-activity/get-community-activity.http.controller";
@@ -28,6 +33,7 @@ import { listFaqHandler } from "./queries/list-faq/list-faq.http.controller";
 import { listJoinRequestsHandler } from "./queries/list-join-requests/list-join-requests.http.controller";
 import { listKnowledgeHandler } from "./queries/list-knowledge/list-knowledge.http.controller";
 import { listMembersHandler } from "./queries/list-members/list-members.http.controller";
+import { getMessageImageHandler } from "./queries/get-message-image/get-message-image.http.controller";
 import { listMessagesHandler } from "./queries/list-messages/list-messages.http.controller";
 import { listMyCommunitiesHandler } from "./queries/list-my-communities/list-my-communities.http.controller";
 import { searchMessagesHandler } from "./queries/search-messages/search-messages.http.controller";
@@ -79,6 +85,19 @@ communityRouter.post(
   "/:id/subgroups/:subGroupId/messages",
   requireAuth(identityProvider),
   sendMessageHandler,
+);
+// The image is the raw request body, read only once the caller is authenticated.
+communityRouter.post(
+  "/:id/subgroups/:subGroupId/images",
+  requireAuth(identityProvider),
+  readImageBody,
+  sendImageHandler,
+  handleImageBodyError,
+);
+communityRouter.get(
+  "/:id/subgroups/:subGroupId/messages/:messageId/image",
+  requireAuth(identityProvider),
+  getMessageImageHandler,
 );
 communityRouter.post(
   "/:id/subgroups/:subGroupId/join",

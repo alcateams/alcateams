@@ -148,3 +148,17 @@ export class FaqEntryNotFoundError extends Error {
     this.name = "FaqEntryNotFoundError";
   }
 }
+
+export class UnsupportedImageError extends Error {
+  constructor() {
+    super("Format d'image non pris en charge : utilisez une image JPEG, PNG, GIF ou WebP");
+    this.name = "UnsupportedImageError";
+  }
+}
+
+export class ImageTooLargeError extends Error {
+  constructor(maxMegabytes: number) {
+    super(`L'image dépasse la taille maximale de ${maxMegabytes} Mo`);
+    this.name = "ImageTooLargeError";
+  }
+}
