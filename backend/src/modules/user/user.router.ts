@@ -5,6 +5,7 @@ import { registerHandler } from "./commands/register-user/register-user.http.con
 import { loginHandler } from "./commands/login-user/login-user.http.controller";
 import { getCurrentUserHandler } from "./queries/get-current-user/get-current-user.http.controller";
 import { updateUserHandler } from "./commands/update-user/update-user.http.controller";
+import { updateAccountHandler } from "./commands/update-account/update-account.http.controller";
 
 const identityProvider = new RainbowIdentityProvider();
 
@@ -15,3 +16,4 @@ userRouter.post("/register", registerHandler);
 userRouter.post("/login", loginHandler);
 userRouter.get("/me", requireAuth(identityProvider), getCurrentUserHandler);
 userRouter.patch("/me", requireAuth(identityProvider), updateUserHandler);
+userRouter.patch("/me/account", requireAuth(identityProvider), updateAccountHandler);

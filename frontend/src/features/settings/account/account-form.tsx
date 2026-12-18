@@ -1,8 +1,9 @@
+import { useEffect } from 'react'
 import { z } from 'zod'
+import { format, parseISO } from 'date-fns'
 import { useForm } from 'react-hook-form'
 import { CaretSortIcon, CheckIcon } from '@radix-ui/react-icons'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { showSubmittedData } from '@/lib/show-submitted-data'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
@@ -29,6 +30,10 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { DatePicker } from '@/components/date-picker'
+import {
+  useCurrentUser,
+  useUpdateAccount,
+} from '@/features/auth/api/current-user'
 
 const languages = [
   { label: 'English', value: 'en' },
@@ -45,6 +50,7 @@ const languages = [
 const accountFormSchema = z.object({
   name: z
     .string()
+    .trim()
     .min(1, 'Please enter your name.')
     .min(2, 'Name must be at least 2 characters.')
     .max(30, 'Name must not be longer than 30 characters.'),
@@ -54,19 +60,73 @@ const accountFormSchema = z.object({
 
 type AccountFormValues = z.infer<typeof accountFormSchema>
 
-// This can come from your database or API.
-const defaultValues: Partial<AccountFormValues> = {
-  name: '',
+/** Maps the API's field names to the form's, to show server validation errors. */
+const apiFieldToFormField: Record<string, keyof AccountFormValues> = {
+  name: 'name',
+  birthDate: 'dob',
+  language: 'language',
+}
+
+type ApiError = { response?: { data?: { error?: unknown } } } | null
+
+function getServerError(error: unknown): unknown {
+  return (error as ApiError)?.response?.data?.error
+}
+
+function getErrorMessage(error: unknown): string {
+  const serverError = getServerError(error)
+  return typeof serverError === 'string'
+    ? serverError
+    : 'Unable to update your account. Please try again.'
 }
 
 export function AccountForm() {
+  const { data: user, isLoading, isError } = useCurrentUser()
+  const updateAccount = useUpdateAccount()
+
   const form = useForm<AccountFormValues>({
     resolver: zodResolver(accountFormSchema),
-    defaultValues,
+    defaultValues: { name: '' },
   })
 
-  function onSubmit(data: AccountFormValues) {
-    showSubmittedData(data)
+  useEffect(() => {
+    if (!user) return
+
+    form.reset({
+      name: user.name ?? '',
+      // `parseISO` reads `YYYY-MM-DD` as local midnight, so the picker shows the stored day.
+      dob: user.birthDate ? parseISO(user.birthDate) : undefined,
+      language: user.language ?? undefined,
+    })
+  }, [user, form])
+
+  const onSubmit = async (data: AccountFormValues) => {
+    try {
+      await updateAccount.mutateAsync({
+        name: data.name.trim(),
+        birthDate: format(data.dob, 'yyyy-MM-dd'),
+        language: data.language,
+      })
+    } catch (error) {
+      // Validation errors sent by the API are shown under the matching field.
+      const serverError = getServerError(error)
+      if (serverError && typeof serverError === 'object') {
+        for (const [apiField, messages] of Object.entries(serverError)) {
+          const field = apiFieldToFormField[apiField]
+          if (field && Array.isArray(messages) && messages.length > 0) {
+            form.setError(field, { message: String(messages[0]) })
+          }
+        }
+      }
+    }
+  }
+
+  if (isLoading) {
+    return <p>Loading account...</p>
+  }
+
+  if (isError || !user) {
+    return <p role='alert'>Unable to load your account. Please try again.</p>
   }
 
   return (
@@ -140,7 +200,10 @@ export function AccountForm() {
                             value={language.label}
                             key={language.value}
                             onSelect={() => {
-                              form.setValue('language', language.value)
+                              form.setValue('language', language.value, {
+                                shouldDirty: true,
+                                shouldValidate: true,
+                              })
                             }}
                           >
                             <CheckIcon
@@ -166,7 +229,25 @@ export function AccountForm() {
             </FormItem>
           )}
         />
-        <Button type='submit'>Update account</Button>
+        {updateAccount.isError &&
+          typeof getServerError(updateAccount.error) !== 'object' && (
+            <p role='alert' className='text-sm text-destructive'>
+              {getErrorMessage(updateAccount.error)}
+            </p>
+          )}
+
+        {updateAccount.isSuccess && !form.formState.isDirty && (
+          <p role='status' className='text-sm text-green-600'>
+            Account updated successfully.
+          </p>
+        )}
+
+        <Button
+          type='submit'
+          disabled={updateAccount.isPending || !form.formState.isDirty}
+        >
+          {updateAccount.isPending ? 'Saving...' : 'Update account'}
+        </Button>
       </form>
     </Form>
   )

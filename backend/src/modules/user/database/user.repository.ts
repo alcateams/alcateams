@@ -8,7 +8,11 @@ import {
   UserNotFoundError,
 } from "../domain/user.errors";
 import { toEntity, toPersistence } from "./user.mapper";
-import type { UpdateProfileData, UserRepositoryPort } from "./user.repository.port";
+import type {
+  UpdateAccountData,
+  UpdateProfileData,
+  UserRepositoryPort,
+} from "./user.repository.port";
 
 const UNIQUE_CONSTRAINT_VIOLATION = "P2002";
 const RECORD_NOT_FOUND = "P2025";
@@ -59,6 +63,28 @@ export class UserRepository implements UserRepositoryPort {
           if (fields.includes("email")) throw new EmailAlreadyTakenError();
         }
         if (error.code === RECORD_NOT_FOUND) throw new UserNotFoundError();
+      }
+      throw error;
+    }
+  }
+
+  async updateAccount(userId: string, data: UpdateAccountData): Promise<User> {
+    try {
+      const record = await database.user.update({
+        where: { id: userId },
+        data: {
+          name: data.name,
+          birthDate: data.birthDate,
+          language: data.language,
+        },
+      });
+      return toEntity(record);
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === RECORD_NOT_FOUND
+      ) {
+        throw new UserNotFoundError();
       }
       throw error;
     }

@@ -4,6 +4,9 @@ export interface UserProps {
   pseudo: string;
   bio: string | null;
   urls: string[];
+  name: string | null;
+  birthDate: Date | null;
+  language: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
