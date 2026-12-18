@@ -11,10 +11,12 @@ export class Community {
       name: props.name,
       description: props.description,
       isPrivate: props.isPrivate ?? false,
+      themeId: props.themeId ?? null,
       subGroups: props.subGroups.map((subGroup) => ({
         id: crypto.randomUUID(),
         name: subGroup.name,
         theme: subGroup.theme,
+        themeId: subGroup.themeId ?? null,
         kind: subGroup.kind,
         rainbowBubbleId: subGroup.rainbowBubbleId,
         createdAt: now,
@@ -39,6 +41,10 @@ export class Community {
 
   get isPrivate(): boolean {
     return this.props.isPrivate;
+  }
+
+  get themeId(): string | null {
+    return this.props.themeId;
   }
 
   get subGroups(): readonly SubGroupProps[] {

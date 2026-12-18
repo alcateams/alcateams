@@ -4,6 +4,7 @@ import { CreateCommunityUseCase } from "./create-community.use-case";
 import { createCommunityDto } from "./create-community.request.dto";
 import { CommunityRepository } from "../../database/community.repository";
 import { RainbowCommunityProvider } from "../../provider/rainbow-community-provider.adapter";
+import { createThemeClassifier } from "../../provider/search-engine";
 import { CommunityNameAlreadyTakenError } from "../../domain/community.errors";
 import { toCommunityResponse } from "../../community.response";
 
@@ -11,6 +12,7 @@ const createCommunityUseCase = new CreateCommunityUseCase(
   new CommunityRepository(),
   new RainbowCommunityProvider(),
   new RainbowIdentityProvider(),
+  createThemeClassifier(),
 );
 
 export const createCommunityHandler = async (req: Request, res: Response) => {

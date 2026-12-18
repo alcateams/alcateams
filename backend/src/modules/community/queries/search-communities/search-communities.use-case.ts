@@ -25,10 +25,8 @@ export class SearchCommunitiesUseCase {
   // returns the communities whose name or description matches the search term, each with its
   // recent activity so the user can compare them before joining.
   async execute(term: string, userId: string): Promise<CommunitySearchResult[]> {
-    const trimmed = term.trim();
-    if (trimmed.length === 0) return [];
-
-    const communities = await this.communityRepository.search(trimmed);
+    // A blank term lists the first communities by name, so the dialog is never empty.
+    const communities = await this.communityRepository.search(term.trim());
     if (communities.length === 0) return [];
 
     // One grouped query per repository for all results, rather than two per community.

@@ -2,6 +2,7 @@ import { MeilisearchRequestFailedError } from "./meilisearch.errors";
 
 export const MESSAGES_INDEX = "messages";
 export const FAQ_INDEX = "faq";
+export const THEMES_INDEX = "themes";
 
 const REQUEST_TIMEOUT_MS = 10_000;
 

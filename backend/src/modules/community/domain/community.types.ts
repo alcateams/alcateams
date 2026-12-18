@@ -37,6 +37,7 @@ export interface SubGroupProps {
   id: string;
   name: string;
   theme: string;
+  themeId: string | null;
   kind: SubGroupKind;
   rainbowBubbleId: string;
   createdAt: Date;
@@ -48,6 +49,7 @@ export interface CommunityProps {
   name: string;
   description: string;
   isPrivate: boolean;
+  themeId: string | null;
   subGroups: SubGroupProps[];
   createdAt: Date;
   updatedAt: Date;
@@ -67,6 +69,7 @@ export interface CommunityActivityStats {
 export interface CreateSubGroupProps {
   name: string;
   theme: string;
+  themeId?: string | null;
   kind: SubGroupKind;
   rainbowBubbleId: string;
 }
@@ -75,5 +78,6 @@ export interface CreateCommunityProps {
   name: string;
   description: string;
   isPrivate?: boolean;
+  themeId?: string | null;
   subGroups: CreateSubGroupProps[];
 }

@@ -17,6 +17,8 @@
     "fmt:check": "oxfmt --check",
     "test": "vitest run",
     "search:reindex": "tsx src/scripts/reindex-messages.ts",
+    "search:themes": "tsx src/scripts/setup-themes.ts",
+    "seed:demo": "tsx src/scripts/seed-demo.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "dependencies": {

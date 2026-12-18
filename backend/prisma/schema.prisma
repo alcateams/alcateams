@@ -37,6 +37,8 @@ model Community {
   name          String                 @unique
   description   String
   isPrivate     Boolean                @default(false)
+  // Id from `THEMES` (domain/themes.ts), set automatically at creation; null when unclassified.
+  themeId       String?
   createdAt     DateTime               @default(now())
   updatedAt     DateTime               @updatedAt
   subGroups     SubGroup[]
@@ -102,6 +104,8 @@ model SubGroup {
   communityId     String
   name            String
   theme           String
+  // Id from `THEMES`, set automatically at creation; null when unclassified or GENERAL.
+  themeId         String?
   kind            SubGroupKind @default(THEMATIC)
   rainbowBubbleId String       @unique
   createdAt       DateTime     @default(now())

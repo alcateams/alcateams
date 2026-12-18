@@ -12,10 +12,12 @@ export function toEntity(record: CommunityRecord): Community {
     name: record.name,
     description: record.description,
     isPrivate: record.isPrivate,
+    themeId: record.themeId,
     subGroups: record.subGroups.map((subGroup) => ({
       id: subGroup.id,
       name: subGroup.name,
       theme: subGroup.theme,
+      themeId: subGroup.themeId,
       kind: subGroup.kind,
       rainbowBubbleId: subGroup.rainbowBubbleId,
       createdAt: subGroup.createdAt,
@@ -33,6 +35,7 @@ export function toPersistence(community: Community) {
     name: community.name,
     description: community.description,
     isPrivate: community.isPrivate,
+    themeId: community.themeId,
     createdAt: community.createdAt,
     updatedAt: community.updatedAt,
     subGroups: {
@@ -40,6 +43,7 @@ export function toPersistence(community: Community) {
         id: subGroup.id,
         name: subGroup.name,
         theme: subGroup.theme,
+        themeId: subGroup.themeId,
         kind: subGroup.kind,
         rainbowBubbleId: subGroup.rainbowBubbleId,
         createdAt: subGroup.createdAt,

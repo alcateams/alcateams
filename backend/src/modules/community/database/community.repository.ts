@@ -106,7 +106,8 @@ export class CommunityRepository implements CommunityRepositoryPort {
       },
       include: INCLUDE_SUB_GROUPS,
       orderBy: { name: "asc" },
-      take: 20,
+      // shortcut: a blank term lists at most 50 communities, add pagination once there are more
+      take: term ? 20 : 50,
     });
     return records.map(toEntity);
   }

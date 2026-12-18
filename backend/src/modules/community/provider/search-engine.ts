@@ -7,6 +7,9 @@ import { MeilisearchMessageIndexer } from "./meilisearch-message-indexer.adapter
 import { MeilisearchMessageSearch } from "./meilisearch-message-search.adapter";
 import type { MessageIndexerPort } from "./message-indexer.port";
 import type { MessageSearchPort } from "./message-search.port";
+import { MeilisearchThemeClassifier } from "./meilisearch-theme-classifier.adapter";
+import { NoopThemeClassifier } from "./noop-theme-classifier.adapter";
+import type { ThemeClassifierPort } from "./theme-classifier.port";
 import { NoopMessageIndexer } from "./noop-message-indexer.adapter";
 import { NoopFaqIndexer } from "./noop-faq-indexer.adapter";
 import { UnavailableFaqSearch } from "./unavailable-faq-search.adapter";
@@ -42,5 +45,14 @@ export function createFaqIndexer(): FaqIndexerPort {
 
 export function createFaqSearch(): FaqSearchPort {
   warnIfDisabled();
-  return meilisearchConfig ? new MeilisearchFaqSearch(meilisearchConfig) : new UnavailableFaqSearch();
+  return meilisearchConfig
+    ? new MeilisearchFaqSearch(meilisearchConfig)
+    : new UnavailableFaqSearch();
+}
+
+export function createThemeClassifier(): ThemeClassifierPort {
+  warnIfDisabled();
+  return meilisearchConfig
+    ? new MeilisearchThemeClassifier(meilisearchConfig)
+    : new NoopThemeClassifier();
 }

@@ -13,7 +13,8 @@ const searchCommunities = (term: string): Promise<CommunitySearchResult[]> => {
 
 export const useSearchCommunities = (term: string) => {
   const trimmed = term.trim()
-  const enabled = trimmed.length >= MIN_SEARCH_LENGTH
+  // Empty lists the first communities; a single character is too broad to search.
+  const enabled = trimmed.length === 0 || trimmed.length >= MIN_SEARCH_LENGTH
 
   return useQuery({
     queryKey: [...searchCommunitiesQueryKey, trimmed],

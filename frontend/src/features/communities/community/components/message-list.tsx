@@ -178,8 +178,8 @@ function MessageBubble({
         className={cn(
           'px-3 py-2 wrap-break-word whitespace-pre-wrap shadow-sm',
           isOwn
-            ? 'rounded-[16px_16px_0_16px] bg-primary/90 text-primary-foreground'
-            : 'rounded-[16px_16px_16px_0] bg-muted',
+            ? 'rounded-[16px_16px_0_16px] bg-primary text-primary-foreground'
+            : 'rounded-[16px_16px_16px_0] border bg-popover text-popover-foreground',
           isPending && 'opacity-60'
         )}
       >

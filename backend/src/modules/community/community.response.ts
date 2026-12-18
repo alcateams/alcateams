@@ -1,5 +1,6 @@
 import type { Community } from "./domain/community.entity";
 import type { FaqEntryProps } from "./domain/faq.types";
+import { findTheme } from "./domain/themes";
 import type {
   CommunityMemberDetails,
   CommunityMemberProfile,
@@ -19,7 +20,14 @@ export interface SubGroupResponse {
   id: string;
   name: string;
   theme: string;
+  /** Category assigned automatically from `THEMES`; `null` when unclassified. */
+  category: ThemeResponse | null;
   kind: SubGroupKind;
+}
+
+export interface ThemeResponse {
+  id: string;
+  label: string;
 }
 
 export interface CommunityResponse {
@@ -27,6 +35,7 @@ export interface CommunityResponse {
   name: string;
   description: string;
   isPrivate: boolean;
+  category: ThemeResponse | null;
   subGroups: SubGroupResponse[];
 }
 
@@ -91,7 +100,13 @@ export interface KnowledgeEntryResponse extends MessageResponse {
 }
 
 export function toSubGroupResponse(subGroup: SubGroupProps): SubGroupResponse {
-  return { id: subGroup.id, name: subGroup.name, theme: subGroup.theme, kind: subGroup.kind };
+  return {
+    id: subGroup.id,
+    name: subGroup.name,
+    theme: subGroup.theme,
+    category: findTheme(subGroup.themeId),
+    kind: subGroup.kind,
+  };
 }
 
 /** Maps a domain community to the shape exposed over the HTTP API (no internal fields leaked). */
@@ -101,6 +116,7 @@ export function toCommunityResponse(community: Community): CommunityResponse {
     name: community.name,
     description: community.description,
     isPrivate: community.isPrivate,
+    category: findTheme(community.themeId),
     subGroups: community.subGroups.map(toSubGroupResponse),
   };
 }
