@@ -163,19 +163,40 @@ export class MessageRepository implements MessageRepositoryPort {
     // nor count distinct values. Values are bound as query parameters, never interpolated.
     // The membership join is a LEFT JOIN: messages of former members still count as activity,
     // but their authors are not counted as active members (`cm` is NULL for them).
+    // Both parts stay on the `(subGroupId, createdAt)` index rather than reading the whole history:
+    // `recent` scans only the window, `latest` reads one row per sub-group for the last message.
+    const ids = Prisma.join(communityIds);
     const rows = await database.$queryRaw<ActivityRow[]>`
-      SELECT sg."communityId",
-             COUNT(*) FILTER (WHERE m."createdAt" >= ${since}) AS "messageCount",
-             COUNT(DISTINCT m."authorId")
-               FILTER (WHERE m."createdAt" >= ${since} AND cm."userId" IS NOT NULL)
-               AS "activeMemberCount",
-             MAX(m."createdAt") AS "lastMessageAt"
-      FROM "Message" m
-      JOIN "SubGroup" sg ON sg."id" = m."subGroupId"
-      LEFT JOIN "CommunityMember" cm
-        ON cm."communityId" = sg."communityId" AND cm."userId" = m."authorId"
-      WHERE sg."communityId" IN (${Prisma.join(communityIds)})
-      GROUP BY sg."communityId"
+      WITH recent AS (
+        SELECT sg."communityId",
+               COUNT(*) AS "messageCount",
+               COUNT(DISTINCT m."authorId") FILTER (WHERE cm."userId" IS NOT NULL)
+                 AS "activeMemberCount"
+        FROM "Message" m
+        JOIN "SubGroup" sg ON sg."id" = m."subGroupId"
+        LEFT JOIN "CommunityMember" cm
+          ON cm."communityId" = sg."communityId" AND cm."userId" = m."authorId"
+        WHERE sg."communityId" IN (${ids}) AND m."createdAt" >= ${since}
+        GROUP BY sg."communityId"
+      ),
+      latest AS (
+        SELECT sg."communityId", MAX(last."createdAt") AS "lastMessageAt"
+        FROM "SubGroup" sg
+        CROSS JOIN LATERAL (
+          SELECT m."createdAt" FROM "Message" m
+          WHERE m."subGroupId" = sg."id"
+          ORDER BY m."createdAt" DESC
+          LIMIT 1
+        ) last
+        WHERE sg."communityId" IN (${ids})
+        GROUP BY sg."communityId"
+      )
+      SELECT l."communityId",
+             COALESCE(r."messageCount", 0) AS "messageCount",
+             COALESCE(r."activeMemberCount", 0) AS "activeMemberCount",
+             l."lastMessageAt"
+      FROM latest l
+      LEFT JOIN recent r ON r."communityId" = l."communityId"
     `;
 
     return new Map(
