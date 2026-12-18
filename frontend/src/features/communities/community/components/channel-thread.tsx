@@ -7,6 +7,10 @@ import { useCurrentUser } from '@/features/auth/api/current-user'
 import { useChannelMessages, useSendMessage } from '../../api/channel-messages'
 import { useJoinSubGroup } from '../../api/join-subgroup'
 import { countTags, useKnowledge } from '../../api/knowledge'
+import {
+  CommunityMemberProfileDialog,
+  type MemberRef,
+} from '../../components/community-member-profile-dialog'
 import { MessageComposer } from './message-composer'
 import { MessageList } from './message-list'
 import { PinMessageDialog } from './pin-message-dialog'
@@ -55,6 +59,7 @@ function JoinedThread({ communityId, channel }: ChannelThreadProps) {
   const sendMessage = useSendMessage(communityId, channel.id, currentUser)
   const { data: knowledge = [] } = useKnowledge(communityId)
   const [pinning, setPinning] = useState<Message | null>(null)
+  const [profileOf, setProfileOf] = useState<MemberRef | null>(null)
   const Icon = channel.kind === 'GENERAL' ? MessagesSquare : Hash
 
   // mutateAsync settles per call, unlike mutate()'s per-call callbacks, which only fire for the
@@ -89,6 +94,9 @@ function JoinedThread({ communityId, channel }: ChannelThreadProps) {
         query={messages}
         currentUserId={currentUser?.id}
         onPin={setPinning}
+        onAuthorClick={(author) =>
+          setProfileOf({ userId: author.id, pseudo: author.pseudo })
+        }
         className='min-h-0 flex-1'
       />
 
@@ -103,6 +111,12 @@ function JoinedThread({ communityId, channel }: ChannelThreadProps) {
         message={pinning}
         suggestions={countTags(knowledge).map(([name]) => name)}
         onOpenChange={(open) => !open && setPinning(null)}
+      />
+
+      <CommunityMemberProfileDialog
+        communityId={communityId}
+        member={profileOf}
+        onOpenChange={(open) => !open && setProfileOf(null)}
       />
     </div>
   )

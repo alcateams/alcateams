@@ -45,10 +45,12 @@ export type CommunityMember = {
   joinedAt: string
 }
 
-export type CommunityMemberProfile = CommunityMember & {
+/** `email` and `warningCount` are null unless the viewer moderates the community. */
+export type CommunityMemberProfile = Omit<CommunityMember, 'email'> & {
+  email: string | null
   messageCount: number
   lastMessageAt: string | null
-  warningCount: number
+  warningCount: number | null
 }
 
 /** A user's pending request to join a private community, listed to its moderators. */
