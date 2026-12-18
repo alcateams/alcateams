@@ -18,10 +18,14 @@ export type AuthResponse = {
 /** `GENERAL` is the community-wide channel, `THEMATIC` a regular sub-group. */
 export type SubGroupKind = 'GENERAL' | 'THEMATIC'
 
+/** Category picked automatically by the backend from its fixed theme list. */
+export type Theme = { id: string; label: string }
+
 export type SubGroup = {
   id: string
   name: string
   theme: string
+  category: Theme | null
   kind: SubGroupKind
 }
 
@@ -32,6 +36,7 @@ export type Community = {
   name: string
   description: string
   isPrivate: boolean
+  category: Theme | null
   subGroups: SubGroup[]
   // Role the current user holds in this community, returned by `GET /communities/me`.
   myRole: CommunityRole

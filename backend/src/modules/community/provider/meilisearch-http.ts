@@ -2,6 +2,7 @@ import { MeilisearchRequestFailedError } from "./meilisearch.errors";
 
 export const MESSAGES_INDEX = "messages";
 export const FAQ_INDEX = "faq";
+export const THEMES_INDEX = "themes";
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
@@ -18,12 +19,13 @@ export async function meilisearchRequest<T>(
   method: string,
   path: string,
   body: unknown,
+  timeoutMs = REQUEST_TIMEOUT_MS,
 ): Promise<T> {
   const response = await fetch(`${config.host}${path}`, {
     method,
     headers: { Authorization: `Bearer ${config.apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 
   if (!response.ok) {

@@ -1,25 +1,29 @@
 FROM node:24-alpine AS builder
 WORKDIR /app
 
-COPY package.json package-lock.json ./
+RUN npm install -g pnpm@12
 
-RUN npm ci
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+
+RUN pnpm install --frozen-lockfile
 
 COPY . .
 
-RUN npx prisma generate
-RUN npm run lint # check for errors
-RUN npm run typecheck
-RUN npm run build
+RUN pnpm exec prisma generate
+RUN pnpm lint # check for errors
+RUN pnpm typecheck
+RUN pnpm build
 
 FROM node:24-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 
-COPY package.json package-lock.json ./
+RUN npm install -g pnpm@12
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 
 # The Prisma client is generated at build time and bundled into dist: skip install scripts.
-RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
+RUN pnpm install --prod --frozen-lockfile --ignore-scripts && pnpm store prune
 
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/prisma ./prisma

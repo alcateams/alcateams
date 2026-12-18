@@ -9,6 +9,7 @@ import type { JoinRequestRepositoryPort } from "../database/join-request.reposit
 import type { MessageRepositoryPort } from "../database/message.repository.port";
 import type { CommunityProviderPort } from "../provider/community-provider.port";
 import type { FaqIndexerPort } from "../provider/faq-indexer.port";
+import type { ThemeClassifierPort } from "../provider/theme-classifier.port";
 import type { FileStoragePort } from "../provider/file-storage.port";
 import type { FaqSearchPort } from "../provider/faq-search.port";
 import type { MessageIndexerPort } from "../provider/message-indexer.port";
@@ -162,6 +163,7 @@ export const makeCommunity = ({
     name,
     description: "All about chess",
     isPrivate,
+    themeId: null,
     subGroups: [
       ...(withGeneral
         ? [{ id: "general", name: "Général", theme: "x", kind: "GENERAL" as const }]
@@ -170,6 +172,7 @@ export const makeCommunity = ({
     ].map((subGroup) => ({
       ...subGroup,
       rainbowBubbleId: `bubble-${subGroup.id}`,
+      themeId: null,
       createdAt: AT,
       updatedAt: AT,
     })),
@@ -187,3 +190,9 @@ export const makeFaqSearch = () =>
   ({
     search: vi.fn<FaqSearchPort["search"]>(async () => []),
   }) satisfies FaqSearchPort;
+
+/** Classifies every text as `themeId`, or leaves it unclassified with `null`. */
+export const makeThemeClassifier = (themeId: string | null = null) =>
+  ({
+    classify: vi.fn<ThemeClassifierPort["classify"]>(async () => themeId),
+  }) satisfies ThemeClassifierPort;

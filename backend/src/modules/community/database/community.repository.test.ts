@@ -84,6 +84,30 @@ describe("CommunityRepository sub-group membership", () => {
     }
   });
 
+  it("save persists the community and sub-group themes", async () => {
+    create.mockResolvedValue({ subGroups: [] });
+    const themed = Community.create({
+      name: "Chess club",
+      description: "desc",
+      themeId: "jeux",
+      subGroups: [
+        {
+          name: "Openings",
+          theme: "Theory",
+          kind: "THEMATIC",
+          rainbowBubbleId: "b1",
+          themeId: "jeux",
+        },
+      ],
+    });
+
+    await new CommunityRepository().save(themed, "u1");
+
+    const data = create.mock.lastCall?.[0].data;
+    expect(data.themeId).toBe("jeux");
+    expect(data.subGroups.create[0].themeId).toBe("jeux");
+  });
+
   it("addMember creates the community and general memberships in one transaction", async () => {
     db.subGroup.findFirst.mockResolvedValue({ id: "general" });
     await new CommunityRepository().addMember("c1", "u1");

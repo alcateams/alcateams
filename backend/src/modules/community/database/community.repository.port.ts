@@ -22,7 +22,7 @@ export interface CommunityRepositoryPort {
   listForUser(userId: string): Promise<Community[]>;
   /** Lists the user's communities together with the role the user holds in each one. */
   listForUserWithRole(userId: string): Promise<CommunityWithRole[]>;
-  /** Returns communities whose name or description matches the search term. */
+  /** Returns communities whose name or description matches the term; a blank term lists the first 50 by name. */
   search(term: string): Promise<Community[]>;
   /** Adds the user as a member of the community. Throws `AlreadyMemberError` if already a member. */
   addMember(communityId: string, userId: string): Promise<void>;
