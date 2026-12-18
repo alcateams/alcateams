@@ -3,8 +3,6 @@ import { type CommunitySearchResult } from '@/types/api'
 import { api } from '@/lib/api-client'
 
 export const MIN_SEARCH_LENGTH = 2
-// Must match `SEARCH_PAGE_SIZE` on the backend: a shorter page means there is no next one.
-const PAGE_SIZE = 20
 
 /** Prefix of every search: invalidating it refreshes all cached results and their stats. */
 export const searchCommunitiesQueryKey = ['communities', 'search']
@@ -26,8 +24,9 @@ export const useSearchCommunities = (term: string) => {
     queryKey: [...searchCommunitiesQueryKey, trimmed],
     queryFn: ({ pageParam }) => searchCommunities(trimmed, pageParam),
     initialPageParam: 0,
+    // An empty page ends the list, so the page size lives only on the backend.
     getNextPageParam: (lastPage, allPages) =>
-      lastPage.length === PAGE_SIZE ? allPages.length : undefined,
+      lastPage.length > 0 ? allPages.length : undefined,
     enabled,
   })
 }

@@ -7,7 +7,7 @@ import type { MessageRepositoryPort } from "../../database/message.repository.po
 /** Stats cover the last 30 days, except the last message date. */
 const ACTIVITY_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
-/** Communities per page; the client stops asking once a page comes back shorter. */
+/** Communities per page; the client stops asking once a page comes back empty. */
 export const SEARCH_PAGE_SIZE = 20;
 
 export interface CommunitySearchResult {
