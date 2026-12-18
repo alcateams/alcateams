@@ -79,6 +79,14 @@ export interface JoinRequestResponse {
   requestedAt: string;
 }
 
+/** A message's attached file; downloaded through the message's `/attachment` route. */
+export interface AttachmentResponse {
+  name: string;
+  /** In bytes. */
+  size: number;
+  mimeType: string;
+}
+
 export interface MessageResponse {
   id: string;
   text: string;
@@ -86,6 +94,7 @@ export interface MessageResponse {
   createdAt: string;
   pinnedAt: string | null;
   tags: MessageTag[];
+  attachment: AttachmentResponse | null;
 }
 
 export interface KnowledgeEntryResponse extends MessageResponse {
@@ -195,6 +204,14 @@ export function toMessageResponse(message: MessageProps): MessageResponse {
     createdAt: message.createdAt.toISOString(),
     pinnedAt: message.pinnedAt?.toISOString() ?? null,
     tags: message.tags,
+    // The Rainbow file id stays server-side: clients go through the `/attachment` route.
+    attachment: message.attachment
+      ? {
+          name: message.attachment.name,
+          size: message.attachment.size,
+          mimeType: message.attachment.mimeType,
+        }
+      : null,
   };
 }
 

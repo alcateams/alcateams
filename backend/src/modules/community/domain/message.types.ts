@@ -9,12 +9,24 @@ export interface MessageTag {
   source: TagSource;
 }
 
+/** A file attached to a message (US-053), stored in Rainbow's file storage. */
+export interface MessageAttachment {
+  /** Rainbow file-storage descriptor id: internal, never exposed over the API. */
+  fileId: string;
+  name: string;
+  /** In bytes. */
+  size: number;
+  mimeType: string;
+}
+
 export interface MessageProps {
   id: string;
   subGroupId: string;
   authorId: string;
   authorPseudo: string;
+  /** May be empty when the message only carries an attachment. */
   text: string;
+  attachment: MessageAttachment | null;
   rainbowSyncStatus: RainbowSyncStatus;
   createdAt: Date;
   /** Pinned messages make up the community's knowledge base. */
@@ -48,4 +60,5 @@ export interface CreateMessageProps {
   subGroupId: string;
   authorId: string;
   text: string;
+  attachment?: MessageAttachment;
 }

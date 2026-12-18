@@ -136,14 +136,24 @@ export type TagSource = 'USER' | 'AI'
 
 export type MessageTag = { name: string; source: TagSource }
 
+/** A file attached to a message (US-053), downloaded through its message's `/attachment` route. */
+export type MessageAttachment = {
+  name: string
+  /** In bytes. */
+  size: number
+  mimeType: string
+}
+
 export type Message = {
   id: string
+  /** May be empty when the message only carries an attachment. */
   text: string
   author: { id: string; pseudo: string }
   createdAt: string
   /** Pinned messages make up the community's knowledge base. */
   pinnedAt: string | null
   tags: MessageTag[]
+  attachment: MessageAttachment | null
 }
 
 /** A pinned message, as listed in the community's knowledge base. */
