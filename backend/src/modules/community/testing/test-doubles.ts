@@ -32,6 +32,7 @@ export const makeCommunityRepository = () =>
     save: vi.fn(async (community: Community) => community),
     findByName: vi.fn<CommunityRepositoryPort["findByName"]>(async () => null),
     findById: vi.fn<CommunityRepositoryPort["findById"]>(async () => null),
+    updateVisibility: vi.fn<CommunityRepositoryPort["updateVisibility"]>(async () => {}),
     listForUser: vi.fn<CommunityRepositoryPort["listForUser"]>(async () => []),
     listForUserWithRole: vi.fn<CommunityRepositoryPort["listForUserWithRole"]>(async () => []),
     search: vi.fn<CommunityRepositoryPort["search"]>(async () => []),

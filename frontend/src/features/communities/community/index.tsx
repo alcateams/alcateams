@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { AxiosError } from 'axios'
 import { Link, getRouteApi } from '@tanstack/react-router'
 import { ArrowLeft, CircleHelp, MessagesSquare, Pin, Users } from 'lucide-react'
@@ -5,11 +6,13 @@ import { formatCount, pluralize } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ConfigDrawer } from '@/components/config-drawer'
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
+import { useChangeCommunityVisibility } from '../api/change-community-visibility'
 import { useCommunity } from '../api/get-community'
 import { ChannelList, ChannelSelect } from './components/channel-list'
 import { ChannelThread } from './components/channel-thread'
@@ -24,6 +27,9 @@ export function CommunityPage() {
   const { channel: channelId, tab } = route.useSearch()
   const navigate = route.useNavigate()
   const { data: community, isLoading, error } = useCommunity(communityId)
+
+  const [visibilityDialogOpen, setVisibilityDialogOpen] = useState(false)
+  const changeVisibility = useChangeCommunityVisibility(communityId)
 
   const selectChannel = (channel: string) =>
     navigate({ search: { channel }, replace: true })
@@ -70,6 +76,19 @@ export function CommunityPage() {
                     {pluralize(community.memberCount, 'membre', 'membres')}
                   </span>
                 </p>
+              </div>
+            )}
+
+            {/* Seul le modérateur peut modifier la visibilité */}
+            {community?.role === 'MODERATOR' && (
+              <div className='mt-2'>
+                <Button
+                  variant='outline'
+                  size='sm'
+                  onClick={() => setVisibilityDialogOpen(true)}
+                >
+                  {community.isPrivate ? 'Passer en public' : 'Passer en privé'}
+                </Button>
               </div>
             )}
           </div>
@@ -160,6 +179,38 @@ export function CommunityPage() {
           </Tabs>
         )}
       </Main>
+
+      {/* Fenêtre de confirmation du changement de visibilité */}
+      {community && (
+        <ConfirmDialog
+          open={visibilityDialogOpen}
+          onOpenChange={setVisibilityDialogOpen}
+          title={
+            community.isPrivate
+              ? 'Rendre la communauté publique ?'
+              : 'Rendre la communauté privée ?'
+          }
+          desc={
+            community.isPrivate
+              ? 'Cette communauté deviendra publique et pourra être rejointe par de nouveaux utilisateurs.'
+              : 'Cette communauté deviendra privée. Les nouveaux utilisateurs devront demander à la rejoindre. Les membres actuels conserveront leur accès.'
+          }
+          confirmText='Confirmer'
+          cancelBtnText='Annuler'
+          isLoading={changeVisibility.isPending}
+          handleConfirm={() => {
+            changeVisibility.mutate(
+              {
+                communityId: community.id,
+                isPrivate: !community.isPrivate,
+              },
+              {
+                onSuccess: () => setVisibilityDialogOpen(false),
+              }
+            )
+          }}
+        />
+      )}
     </>
   )
 }

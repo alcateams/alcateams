@@ -31,6 +31,7 @@ const makeRepository = (options: {
     findById: vi.fn(async () =>
       options.communityExists === false ? null : ({ id: COMMUNITY_ID } as Community),
     ),
+    updateVisibility: vi.fn(async () => {}),
     listForUser: vi.fn(async () => []),
     listForUserWithRole: vi.fn(async () => []),
     search: vi.fn(async () => []),
