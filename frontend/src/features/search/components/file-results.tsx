@@ -108,7 +108,9 @@ function FileResultItem({ result }: { result: FileSearchResult }) {
           </Link>
           <span>·</span>
           <time dateTime={result.createdAt}>
-            {format(new Date(result.createdAt), 'd MMM yyyy', { locale: fr })}
+            {format(new Date(result.createdAt), "d MMM yyyy 'à' HH:mm", {
+              locale: fr,
+            })}
           </time>
         </p>
       </div>

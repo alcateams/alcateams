@@ -10,7 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
@@ -103,6 +103,7 @@ export function MessageSearch() {
         </div>
 
         <Tabs
+          className='gap-4 sm:gap-6'
           value={tab}
           onValueChange={(value) =>
             navigate({
@@ -118,145 +119,153 @@ export function MessageSearch() {
             <TabsTrigger value='messages'>Messages</TabsTrigger>
             <TabsTrigger value='files'>Fichiers</TabsTrigger>
           </TabsList>
-        </Tabs>
 
-        <div className='flex flex-col gap-2 lg:flex-row'>
-          <div className='relative flex-1'>
-            <SearchIcon
-              aria-hidden='true'
-              className='absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground'
-            />
-            <Input
-              type='search'
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              placeholder={
-                filesTab
-                  ? 'Rechercher des fichiers…'
-                  : 'Rechercher des messages…'
-              }
-              aria-label={
-                filesTab ? 'Rechercher des fichiers' : 'Rechercher des messages'
-              }
-              maxLength={200}
-              autoFocus
-              className='ps-9'
-            />
-          </div>
-          <div className='flex flex-col gap-2 sm:flex-row'>
-            <Select
-              value={selectedCommunity ? community : ALL}
-              onValueChange={(value) =>
-                navigate({
-                  search: (prev) => ({
-                    ...prev,
-                    community: value === ALL ? undefined : value,
-                    channel: undefined,
-                  }),
-                  replace: true,
-                })
-              }
-            >
-              <SelectTrigger className='w-full sm:w-56' aria-label='Communauté'>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>Toutes mes communautés</SelectItem>
-                {communities?.map(({ id, name }) => (
-                  <SelectItem key={id} value={id}>
-                    {name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {selectedCommunity && (
+          <div className='flex flex-col gap-2 lg:flex-row'>
+            <div className='relative flex-1'>
+              <SearchIcon
+                aria-hidden='true'
+                className='absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground'
+              />
+              <Input
+                type='search'
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+                placeholder={
+                  filesTab
+                    ? 'Rechercher des fichiers…'
+                    : 'Rechercher des messages…'
+                }
+                aria-label={
+                  filesTab
+                    ? 'Rechercher des fichiers'
+                    : 'Rechercher des messages'
+                }
+                maxLength={200}
+                autoFocus
+                className='ps-9'
+              />
+            </div>
+            <div className='flex flex-col gap-2 sm:flex-row'>
               <Select
-                value={subGroupId ?? ALL}
+                value={selectedCommunity ? community : ALL}
                 onValueChange={(value) =>
                   navigate({
                     search: (prev) => ({
                       ...prev,
-                      channel: value === ALL ? undefined : value,
+                      community: value === ALL ? undefined : value,
+                      channel: undefined,
                     }),
                     replace: true,
                   })
                 }
               >
-                <SelectTrigger className='w-full sm:w-48' aria-label='Canal'>
+                <SelectTrigger
+                  className='w-full sm:w-56'
+                  aria-label='Communauté'
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={ALL}>Tous les canaux</SelectItem>
-                  {channels?.map(({ id, name }) => (
+                  <SelectItem value={ALL}>Toutes mes communautés</SelectItem>
+                  {communities?.map(({ id, name }) => (
                     <SelectItem key={id} value={id}>
-                      # {name}
+                      {name}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-            )}
-            {filesTab && (
-              <Select
-                value={type ?? ALL}
-                onValueChange={(value) =>
-                  navigate({
-                    search: (prev) => ({
-                      ...prev,
-                      type:
-                        value === ALL
-                          ? undefined
-                          : (value as AttachmentCategory),
-                    }),
-                    replace: true,
-                  })
-                }
-              >
-                <SelectTrigger className='w-full sm:w-40' aria-label='Type'>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={ALL}>Tous les types</SelectItem>
-                  {Object.entries(ATTACHMENT_CATEGORY_LABELS).map(
-                    ([value, label]) => (
-                      <SelectItem key={value} value={value}>
-                        {label}
+              {selectedCommunity && (
+                <Select
+                  value={subGroupId ?? ALL}
+                  onValueChange={(value) =>
+                    navigate({
+                      search: (prev) => ({
+                        ...prev,
+                        channel: value === ALL ? undefined : value,
+                      }),
+                      replace: true,
+                    })
+                  }
+                >
+                  <SelectTrigger className='w-full sm:w-48' aria-label='Canal'>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL}>Tous les canaux</SelectItem>
+                    {channels?.map(({ id, name }) => (
+                      <SelectItem key={id} value={id}>
+                        # {name}
                       </SelectItem>
-                    )
-                  )}
-                </SelectContent>
-              </Select>
-            )}
-            <Select
-              value={sort}
-              onValueChange={(value) =>
-                navigate({
-                  search: (prev) => ({
-                    ...prev,
-                    sort:
-                      value === 'relevance'
-                        ? undefined
-                        : (value as MessageSearchSort),
-                  }),
-                  replace: true,
-                })
-              }
-            >
-              <SelectTrigger className='w-full sm:w-40' aria-label='Tri'>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value='relevance'>Pertinence</SelectItem>
-                <SelectItem value='recent'>Plus récents</SelectItem>
-              </SelectContent>
-            </Select>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+              {filesTab && (
+                <Select
+                  value={type ?? ALL}
+                  onValueChange={(value) =>
+                    navigate({
+                      search: (prev) => ({
+                        ...prev,
+                        type:
+                          value === ALL
+                            ? undefined
+                            : (value as AttachmentCategory),
+                      }),
+                      replace: true,
+                    })
+                  }
+                >
+                  <SelectTrigger className='w-full sm:w-40' aria-label='Type'>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL}>Tous les types</SelectItem>
+                    {Object.entries(ATTACHMENT_CATEGORY_LABELS).map(
+                      ([value, label]) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
+                        </SelectItem>
+                      )
+                    )}
+                  </SelectContent>
+                </Select>
+              )}
+              {(!filesTab || q.length > 0) && (
+                <Select
+                  value={sort}
+                  onValueChange={(value) =>
+                    navigate({
+                      search: (prev) => ({
+                        ...prev,
+                        sort:
+                          value === 'relevance'
+                            ? undefined
+                            : (value as MessageSearchSort),
+                      }),
+                      replace: true,
+                    })
+                  }
+                >
+                  <SelectTrigger className='w-full sm:w-40' aria-label='Tri'>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value='relevance'>Pertinence</SelectItem>
+                    <SelectItem value='recent'>Plus récents</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
           </div>
-        </div>
 
-        {filesTab ? (
-          <FileResults query={filesQuery} />
-        ) : (
-          <SearchResults query={messagesQuery} hasQuery={q.length > 0} />
-        )}
+          <TabsContent value='messages'>
+            <SearchResults query={messagesQuery} hasQuery={q.length > 0} />
+          </TabsContent>
+          <TabsContent value='files'>
+            <FileResults query={filesQuery} />
+          </TabsContent>
+        </Tabs>
       </Main>
     </>
   )

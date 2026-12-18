@@ -86,6 +86,16 @@ describe("MeilisearchMessageIndexer", () => {
     expect(document).not.toHaveProperty("fileId");
   });
 
+  it("treats an undefined attachment as absent", async () => {
+    const fetchMock = stubFetch();
+    await new MeilisearchMessageIndexer(CONFIG).index([
+      { ...message, attachment: undefined as unknown as null },
+    ]);
+    const [, init] = fetchMock.mock.calls[1]!;
+    const [document] = JSON.parse(String(init?.body));
+    expect(document).toMatchObject({ hasAttachment: false, attachmentName: null });
+  });
+
   it("makes file names searchable and attachments filterable", async () => {
     const fetchMock = stubFetch();
     await new MeilisearchMessageIndexer(CONFIG).index([message]);
