@@ -84,6 +84,33 @@ describe("SendMessageUseCase", () => {
       await expect(useCase.execute({ ...input, file: pdf })).rejects.toThrow("quota");
       expect(messages.save).not.toHaveBeenCalled();
     });
+    it("stores a real image with its detected type, so it is shown inline (US-054)", async () => {
+      const { messages, files, useCase } = setup();
+      const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]);
+      const photo = { name: "photo", mimeType: "application/octet-stream", size: 10, content: png };
+
+      await useCase.execute({ ...input, text: "", file: photo });
+
+      expect(files.uploadToBubble).toHaveBeenCalledWith("user-token", "bubble-sub-1", {
+        ...photo,
+        mimeType: "image/png",
+      });
+      expect(messages.save).toHaveBeenCalledWith(
+        expect.objectContaining({ attachment: expect.objectContaining({ mimeType: "image/png" }) }),
+      );
+    });
+
+    it("does not let a file pass for an image its content doesn't match (US-054)", async () => {
+      const { files, useCase } = setup();
+
+      await useCase.execute({ ...input, file: { ...pdf, mimeType: "image/png" } });
+
+      expect(files.uploadToBubble).toHaveBeenCalledWith(
+        "user-token",
+        "bubble-sub-1",
+        expect.objectContaining({ mimeType: "application/octet-stream" }),
+      );
+    });
   });
 
   it("stores the message, then mirrors it to the channel's bubble as the author", async () => {

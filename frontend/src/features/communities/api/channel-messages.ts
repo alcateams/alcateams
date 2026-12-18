@@ -122,13 +122,20 @@ export const useSendMessage = (
  * Saves a message's attached file. The API needs the bearer token, which a plain link can't
  * send, so the file is fetched as a blob and saved through a temporary object URL.
  */
+/** Where a message's attached file is served, to the members of its channel only. */
+export const attachmentUrl = (
+  communityId: string,
+  subGroupId: string,
+  messageId: string
+) => `${messagesUrl(communityId, subGroupId)}/${messageId}/attachment`
+
 export async function downloadAttachment(
   communityId: string,
   subGroupId: string,
   message: Message
 ): Promise<void> {
   if (!message.attachment) return
-  const url = `${messagesUrl(communityId, subGroupId)}/${message.id}/attachment`
+  const url = attachmentUrl(communityId, subGroupId, message.id)
 
   let blob: Blob
   try {

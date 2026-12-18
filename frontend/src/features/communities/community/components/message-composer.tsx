@@ -5,13 +5,22 @@ import {
   useRef,
   useState,
 } from 'react'
-import { FileText, Paperclip, Send, X } from 'lucide-react'
+import {
+  FileText,
+  ImageIcon,
+  ImagePlus,
+  Paperclip,
+  Send,
+  X,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import {
+  DISPLAYABLE_IMAGE_TYPES,
   formatFileSize,
+  isDisplayableImage,
   MAX_ATTACHMENT_BYTES,
   MAX_ATTACHMENT_SIZE_MB,
 } from '../../attachments'
@@ -34,6 +43,8 @@ export function MessageComposer({
   const [text, setText] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  // The image button (US-054) only offers images; both buttons attach the file the same way.
+  const imageInput = useRef<HTMLInputElement>(null)
   // A file alone is a valid message (US-053).
   const canSend = text.trim().length > 0 || file !== null
 
@@ -71,6 +82,15 @@ export function MessageComposer({
     // Reset the input so picking the same file again still fires `change`.
     event.target.value = ''
     if (!picked) return
+    if (
+      event.target === imageInput.current &&
+      !isDisplayableImage(picked.type)
+    ) {
+      toast.error(
+        `« ${picked.name} » n'est pas une image JPEG, PNG, GIF ou WebP`
+      )
+      return
+    }
     if (picked.size > MAX_ATTACHMENT_BYTES) {
       toast.error(
         `« ${picked.name} » dépasse la taille maximale autorisée (${MAX_ATTACHMENT_SIZE_MB} Mo)`
@@ -87,7 +107,11 @@ export function MessageComposer({
     >
       {file && (
         <div className='flex items-center gap-2 self-start rounded-md border bg-muted/50 px-2 py-1 text-sm'>
-          <FileText className='size-4 shrink-0 text-muted-foreground' />
+          {isDisplayableImage(file.type) ? (
+            <ImageIcon className='size-4 shrink-0 text-muted-foreground' />
+          ) : (
+            <FileText className='size-4 shrink-0 text-muted-foreground' />
+          )}
           <span className='max-w-60 truncate font-medium'>{file.name}</span>
           <span className='text-xs text-muted-foreground'>
             {formatFileSize(file.size)}
@@ -122,6 +146,25 @@ export function MessageComposer({
           title={`Joindre un fichier (${MAX_ATTACHMENT_SIZE_MB} Mo max.)`}
         >
           <Paperclip />
+        </Button>
+        <input
+          ref={imageInput}
+          type='file'
+          accept={DISPLAYABLE_IMAGE_TYPES.join(',')}
+          className='hidden'
+          onChange={handleFileChange}
+          aria-hidden
+          tabIndex={-1}
+        />
+        <Button
+          type='button'
+          variant='ghost'
+          size='icon'
+          onClick={() => imageInput.current?.click()}
+          aria-label='Envoyer une image'
+          title={`Envoyer une image : JPEG, PNG, GIF ou WebP (${MAX_ATTACHMENT_SIZE_MB} Mo max.)`}
+        >
+          <ImagePlus />
         </Button>
         <label className='flex-1'>
           <span className='sr-only'>Message</span>

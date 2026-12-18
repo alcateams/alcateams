@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { countTags, useKnowledge } from '../../api/knowledge'
+import { messageText } from '../../message-text'
 import { MessageTags } from './message-tags'
 import { PinMessageDialog } from './pin-message-dialog'
 
@@ -211,7 +212,7 @@ function KnowledgeCard({
         </Button>
       </header>
       <p className='text-sm wrap-break-word whitespace-pre-wrap'>
-        {entry.text}
+        {messageText(entry)}
       </p>
       <MessageTags tags={entry.tags} />
     </article>

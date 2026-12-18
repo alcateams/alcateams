@@ -10,10 +10,13 @@ import { Download, FileText, Pin } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { PENDING_MESSAGE_PREFIX } from '../../api/channel-messages'
-import { formatFileSize } from '../../attachments'
+import { formatFileSize, isDisplayableImage } from '../../attachments'
+import { MessageImage } from './message-image'
 import { MessageTags } from './message-tags'
 
 type MessageListProps = {
+  communityId: string
+  subGroupId: string
   query: UseInfiniteQueryResult<InfiniteData<MessagePage>>
   currentUserId: string | undefined
   /** Opens the pin dialog for a message. */
@@ -44,6 +47,8 @@ function groupByDay(messages: Message[]) {
 }
 
 export function MessageList({
+  communityId,
+  subGroupId,
   query,
   currentUserId,
   onPin,
@@ -105,6 +110,8 @@ export function MessageList({
           {dayMessages.map((message) => (
             <MessageBubble
               key={message.id}
+              communityId={communityId}
+              subGroupId={subGroupId}
               message={message}
               isOwn={message.author.id === currentUserId}
               onPin={onPin}
@@ -136,12 +143,16 @@ export function MessageList({
 }
 
 function MessageBubble({
+  communityId,
+  subGroupId,
   message,
   isOwn,
   onPin,
   onAuthorClick,
   onDownload,
 }: {
+  communityId: string
+  subGroupId: string
   message: Message
   isOwn: boolean
   onPin: (message: Message) => void
@@ -151,6 +162,11 @@ function MessageBubble({
   const isPending = message.id.startsWith(PENDING_MESSAGE_PREFIX)
   const isPinned = message.pinnedAt !== null
   const createdAt = new Date(message.createdAt)
+  // A checked image is shown in the thread (US-054); while it is being sent, it is a card.
+  const showImage =
+    !isPending &&
+    message.attachment !== null &&
+    isDisplayableImage(message.attachment.mimeType)
 
   return (
     <div
@@ -206,7 +222,15 @@ function MessageBubble({
           {message.text}
         </p>
       )}
-      {message.attachment && (
+      {showImage && message.attachment && (
+        <MessageImage
+          communityId={communityId}
+          subGroupId={subGroupId}
+          messageId={message.id}
+          attachment={message.attachment}
+        />
+      )}
+      {message.attachment && !showImage && (
         <button
           type='button'
           onClick={() => onDownload(message)}

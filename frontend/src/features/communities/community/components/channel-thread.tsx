@@ -105,6 +105,8 @@ function JoinedThread({ communityId, channel }: ChannelThreadProps) {
       />
 
       <MessageList
+        communityId={communityId}
+        subGroupId={channel.id}
         query={messages}
         currentUserId={currentUser?.id}
         onPin={setPinning}

@@ -5,6 +5,20 @@
 export const MAX_ATTACHMENT_SIZE_MB = 10
 export const MAX_ATTACHMENT_BYTES = MAX_ATTACHMENT_SIZE_MB * 1024 * 1024
 
+/**
+ * Image types the API serves for display (US-054): an attached file only gets one of them once
+ * the server has checked its content, so anything else stays a download card.
+ */
+export const DISPLAYABLE_IMAGE_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/gif',
+  'image/webp',
+]
+
+export const isDisplayableImage = (mimeType: string) =>
+  DISPLAYABLE_IMAGE_TYPES.includes(mimeType)
+
 const sizeFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 })
 
 /** "512 o", "48 Ko", "3,4 Mo". */

@@ -9,6 +9,7 @@ import {
   NotSubGroupMemberError,
   SubGroupNotFoundError,
 } from "../../domain/community.errors";
+import { isDisplayableImage } from "../../domain/image";
 import { FileStorageFailedError } from "../../provider/file-storage.errors";
 import { RainbowFileStorageProvider } from "../../provider/rainbow-file-storage.adapter";
 import { DownloadAttachmentUseCase } from "./download-attachment.use-case";
@@ -22,12 +23,15 @@ const downloadAttachmentUseCase = new DownloadAttachmentUseCase(
 
 /**
  * `attachment` makes the browser save the file instead of rendering it: a shared HTML or SVG
- * file must never run in the app's origin. The ASCII `filename` is the fallback for old clients,
- * `filename*` carries the real (UTF-8) name.
+ * file must never run in the app's origin. Images are the exception (US-054), shown `inline` in
+ * the thread: their type was checked against their content when they were sent, and `nosniff`
+ * stops the browser from reading them as anything else. The ASCII `filename` is the fallback for
+ * old clients, `filename*` carries the real (UTF-8) name.
  */
-function contentDisposition(name: string): string {
+function contentDisposition(name: string, mimeType: string): string {
+  const disposition = isDisplayableImage(mimeType) ? "inline" : "attachment";
   const ascii = name.replace(/[^\x20-\x7e]|["\\]/g, "_");
-  return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`;
+  return `${disposition}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`;
 }
 
 export const downloadAttachmentHandler = async (req: Request, res: Response) => {
@@ -46,7 +50,7 @@ export const downloadAttachmentHandler = async (req: Request, res: Response) => 
       userId: identityId,
     });
     res.setHeader("Content-Type", file.mimeType);
-    res.setHeader("Content-Disposition", contentDisposition(file.name));
+    res.setHeader("Content-Disposition", contentDisposition(file.name, file.mimeType));
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.status(200).send(file.content);
   } catch (error) {

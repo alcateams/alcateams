@@ -1,3 +1,4 @@
+import { attachmentMimeType } from "../../domain/image";
 import type { MessageAttachment, MessageProps } from "../../domain/message.types";
 import type { CommunityRepositoryPort } from "../../database/community.repository.port";
 import type { MessageRepositoryPort } from "../../database/message.repository.port";
@@ -112,8 +113,10 @@ export class SendMessageUseCase {
     bubbleId: string,
     file: IncomingFile,
   ): Promise<MessageAttachment> {
-    const fileId = await this.fileStorage.uploadToBubble(authorToken, bubbleId, file);
-    return { fileId, name: file.name, size: file.size, mimeType: file.mimeType };
+    // Checked against the content, so only real images are shown inline (US-054).
+    const checked = { ...file, mimeType: attachmentMimeType(file.mimeType, file.content) };
+    const fileId = await this.fileStorage.uploadToBubble(authorToken, bubbleId, checked);
+    return { fileId, name: file.name, size: file.size, mimeType: checked.mimeType };
   }
 
   private async discardFile(authorToken: string, fileId: string): Promise<void> {
