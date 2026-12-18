@@ -73,7 +73,7 @@ describe("RainbowMessagingProvider", () => {
 
     await expect(
       new RainbowMessagingProvider().sendMessage("token", "user-1", message),
-    ).rejects.toThrow(new MessageDeliveryFailedError("join room", "not a member"));
+    ).rejects.toThrow(new MessageDeliveryFailedError("join room", "not a member", 403));
     expect(calls().at(-1)).toBe("DELETE /api/rainbow/ucs/v1.0/connections/cnx-1");
   });
 
@@ -131,5 +131,75 @@ describe("RainbowMessagingProvider", () => {
 
     expect(first.status).toBe("rejected");
     expect(second).toEqual({ status: "fulfilled", value: "msg-1" });
+  });
+
+  describe("with an attachment (US-053)", () => {
+    const MESSAGES = "POST /api/rainbow/ucs/v1.0/connections/cnx-1/conversations/conv-1/messages";
+    const withFile = {
+      bubbleId: "room-1",
+      text: "",
+      attachment: { fileId: "file-1", name: "programme.pdf", mimeType: "application/pdf", size: 7 },
+    };
+    const messageBodies = (fetchMock: ReturnType<typeof stubRainbow>["fetchMock"]) =>
+      fetchMock.mock.calls
+        .filter(([url, init]) => `${init?.method} ${new URL(String(url)).pathname}` === MESSAGES)
+        .map(([, init]) => JSON.parse(String(init?.body)));
+
+    it("references the stored file so Rainbow shows a downloadable card", async () => {
+      const { fetchMock } = stubRainbow();
+
+      await new RainbowMessagingProvider().sendMessage("token", "user-1", withFile);
+
+      expect(messageBodies(fetchMock)).toEqual([
+        {
+          message: {
+            // A file sent alone carries its name as body, like Rainbow's own clients.
+            body: "programme.pdf",
+            lang: "fr",
+            attachment: {
+              url: "https://rainbow.test/api/rainbow/fileserver/v1.0/files/file-1",
+              mime: "application/pdf",
+              filename: "programme.pdf",
+              size: 7,
+            },
+          },
+        },
+      ]);
+    });
+
+    it("falls back to a text message naming the file when Rainbow rejects the attachment", async () => {
+      const { fetchMock } = stubRainbow();
+      const route = fetchMock.getMockImplementation();
+      let posts = 0;
+      fetchMock.mockImplementation(async (url, init) => {
+        const key = `${init?.method} ${new URL(String(url)).pathname}`;
+        if (key === MESSAGES && posts++ === 0) {
+          return Response.json({ errorDetails: "bad attachment" }, { status: 400 });
+        }
+        return route!(url, init);
+      });
+
+      await expect(
+        new RainbowMessagingProvider().sendMessage("token", "user-1", {
+          ...withFile,
+          text: "Voici",
+        }),
+      ).resolves.toBe("msg-1");
+
+      const bodies = messageBodies(fetchMock);
+      expect(bodies).toHaveLength(2);
+      expect(bodies[1]).toEqual({ message: { body: "Voici\n📎 programme.pdf", lang: "fr" } });
+    });
+
+    it("does not resend when Rainbow fails for another reason (5xx)", async () => {
+      const { fetchMock } = stubRainbow({
+        [MESSAGES]: Response.json({ errorDetails: "down" }, { status: 503 }),
+      });
+
+      await expect(
+        new RainbowMessagingProvider().sendMessage("token", "user-1", withFile),
+      ).rejects.toBeInstanceOf(MessageDeliveryFailedError);
+      expect(messageBodies(fetchMock)).toHaveLength(1);
+    });
   });
 });

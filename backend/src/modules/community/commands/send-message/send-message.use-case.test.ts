@@ -61,10 +61,11 @@ describe("SendMessageUseCase", () => {
 
       expect(files.uploadToBubble).toHaveBeenCalledWith("user-token", "bubble-sub-1", pdf);
       expect(messages.save).toHaveBeenCalledWith(expect.objectContaining({ text: "", attachment }));
-      // Rainbow only gets text: the file name tells its users a file came with the message.
+      // Rainbow gets the stored file's reference, so its clients show a downloadable card.
       expect(messaging.sendMessage).toHaveBeenCalledWith("user-token", "user-1", {
         bubbleId: "bubble-sub-1",
-        text: "📎 programme.pdf",
+        text: "",
+        attachment,
       });
     });
 

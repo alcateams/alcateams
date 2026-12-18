@@ -83,7 +83,8 @@ export class SendMessageUseCase {
     try {
       rainbowMessageId = await this.messagingProvider.sendMessage(authorToken, message.authorId, {
         bubbleId,
-        text: rainbowBody(message),
+        text: message.text,
+        ...(message.attachment && { attachment: message.attachment }),
       });
     } catch (error) {
       console.error(`[send-message] envoi du message ${message.id} à Rainbow impossible :`, error);
@@ -126,15 +127,4 @@ export class SendMessageUseCase {
       console.error(`[send-message] indexation du message ${message.id} impossible :`, error);
     });
   }
-}
-
-/**
- * Text posted to the Rainbow bubble. Rainbow only shows a file inline when it is sent over XMPP,
- * which this server doesn't use: the file is shared with the bubble, and its name is added to
- * the text so Rainbow users know a file came with the message.
- */
-function rainbowBody(message: MessageProps): string {
-  if (!message.attachment) return message.text;
-  const fileLine = `📎 ${message.attachment.name}`;
-  return message.text ? `${message.text}\n${fileLine}` : fileLine;
 }
