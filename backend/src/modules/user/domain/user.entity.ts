@@ -11,6 +11,9 @@ export class User {
       pseudo: props.pseudo,
       bio: null,
       urls: [],
+      name: null,
+      birthDate: null,
+      language: null,
       createdAt: now,
       updatedAt: now,
     });
@@ -34,6 +37,18 @@ export class User {
 
   get urls(): string[] {
     return this.props.urls;
+  }
+
+  get name(): string | null {
+    return this.props.name;
+  }
+
+  get birthDate(): Date | null {
+    return this.props.birthDate;
+  }
+
+  get language(): string | null {
+    return this.props.language;
   }
 
   get createdAt(): Date {

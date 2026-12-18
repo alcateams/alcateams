@@ -4,6 +4,10 @@ export type User = {
   pseudo: string
   bio: string | null
   urls: string[]
+  name: string | null
+  /** Calendar date formatted as `YYYY-MM-DD`. */
+  birthDate: string | null
+  language: string | null
 }
 
 export type AuthResponse = {
