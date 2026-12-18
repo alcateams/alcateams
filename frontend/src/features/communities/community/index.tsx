@@ -34,7 +34,7 @@ export function CommunityPage() {
   const selectChannel = (channel: string) =>
     navigate({ search: { channel }, replace: true })
 
-  // Utilise le canal général par défaut si aucun canal n'est sélectionné.
+  // Fall back to the general channel when none (or an unknown one) is selected.
   const channel =
     community?.subGroups.find((subGroup) => subGroup.id === channelId) ??
     community?.subGroups.find((subGroup) => subGroup.kind === 'GENERAL') ??
@@ -58,13 +58,13 @@ export function CommunityPage() {
               <ArrowLeft className='rtl:rotate-180' />
             </Link>
           </Button>
-
           <div className='min-w-0 flex-1'>
             <h2 className='truncate text-2xl font-bold tracking-tight'>
               {community?.name ?? 'Communauté'}
             </h2>
-
             {community && (
+              // On the description line: the header keeps its height, and the count stays visible
+              // when a long description gets truncated.
               <div className='flex items-center gap-4 text-muted-foreground'>
                 <p className='truncate'>{community.description}</p>
                 <p className='flex shrink-0 items-center gap-1.5 text-sm'>
@@ -92,9 +92,9 @@ export function CommunityPage() {
               </div>
             )}
           </div>
-
           {community && channel && (
             <CommunitySearchForm
+              // Reset the scope when switching channels.
               key={channel.id}
               communityId={community.id}
               channel={channel}
@@ -105,7 +105,6 @@ export function CommunityPage() {
         {isLoading && (
           <p className='text-muted-foreground'>Chargement de la communauté…</p>
         )}
-
         {error && <CommunityError error={error} />}
 
         {community && channel && (
@@ -139,6 +138,7 @@ export function CommunityPage() {
 
             <TabsContent
               value='channels'
+              // Kept mounted while hidden, so an unsent draft survives a visit to the other tab.
               forceMount
               className='flex min-h-0 flex-col gap-4 data-[state=inactive]:hidden sm:flex-row sm:gap-6'
             >
@@ -218,7 +218,6 @@ export function CommunityPage() {
 function CommunityError({ error }: { error: Error }) {
   const status =
     error instanceof AxiosError ? error.response?.status : undefined
-
   const message =
     status === 403
       ? "Vous n'êtes pas membre de cette communauté. Rejoignez-la pour accéder à ses échanges."
