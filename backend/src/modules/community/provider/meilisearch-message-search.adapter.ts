@@ -63,6 +63,8 @@ export class MeilisearchMessageSearch implements MessageSearchPort {
 
     const response = await this.request({
       q: query.query,
+      // File names are matched by the file search, not here.
+      attributesToSearchOn: ["text", "tags", "authorPseudo"],
       filter: buildFilter(query),
       ...(query.sort === "recent" && { sort: ["createdAt:desc"] }),
       limit: query.limit,

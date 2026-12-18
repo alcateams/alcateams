@@ -514,7 +514,12 @@ async function indexMessages(config: MeilisearchConfig, communityIds: string[]) 
     // Read the next page while this one uploads.
     const next = rows.length === SEARCH_BATCH ? fetchPage(rows[rows.length - 1]!.id) : null;
     await indexer.index(
-      rows.map((row) => ({ ...row, rainbowSyncStatus: "SYNCED" as const, tags: [] })),
+      rows.map((row) => ({
+        ...row,
+        rainbowSyncStatus: "SYNCED" as const,
+        tags: [],
+        attachment: null,
+      })),
     );
     sent += rows.length;
     progress("Envoi à Meilisearch", sent, COUNT, started);

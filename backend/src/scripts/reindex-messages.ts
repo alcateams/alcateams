@@ -59,6 +59,14 @@ async function main() {
         authorId: record.authorId,
         authorPseudo: record.author.pseudo,
         text: record.text,
+        attachment: record.attachmentFileId
+          ? {
+              fileId: record.attachmentFileId,
+              name: record.attachmentName ?? "fichier",
+              size: record.attachmentSize ?? 0,
+              mimeType: record.attachmentMimeType ?? "application/octet-stream",
+            }
+          : null,
         rainbowSyncStatus: record.rainbowSyncStatus,
         createdAt: record.createdAt,
         pinnedAt: record.pinnedAt,
