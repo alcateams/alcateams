@@ -15,6 +15,9 @@ model User {
   email         String                 @unique
   pseudo        String                 @unique
   bio           String?
+  name          String?
+  birthDate     DateTime?              @db.Date
+  language      String?
   urls          String[]               @default([])
   createdAt     DateTime               @default(now())
   updatedAt     DateTime               @updatedAt
@@ -165,34 +168,27 @@ enum RainbowSyncStatus {
 // A message posted in a sub-group. Postgres is the source of truth; each message is then
 // mirrored to the sub-group's Rainbow bubble, and `rainbowSyncStatus` tracks that mirroring.
 model Message {
-  id                String            @id @default(uuid())
-  subGroupId        String
-  authorId          String
-  text              String
-  rainbowMessageId  String?
-  rainbowSyncStatus RainbowSyncStatus @default(PENDING)
-  createdAt         DateTime          @default(now())
+  id                 String            @id @default(uuid())
+  subGroupId         String
+  authorId           String
+  text               String
+  rainbowMessageId   String?
+  rainbowSyncStatus  RainbowSyncStatus @default(PENDING)
+  createdAt          DateTime          @default(now())
   // Set when the message is pinned (US-061): pinned messages make up the community's knowledge
   // base (US-063).
-  pinnedAt          DateTime?
-  subGroup          SubGroup          @relation(fields: [subGroupId], references: [id], onDelete: Cascade)
-  author            User              @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  tags              MessageTag[]
-  // Set when the message shares an image (US-054).
-  image             MessageImage?
+  pinnedAt           DateTime?
+  // Optional attached file (US-053). The content lives in Rainbow's file storage, shared with
+  // the sub-group's bubble; only its descriptor id and display metadata are kept here.
+  attachmentFileId   String?
+  attachmentName     String?
+  attachmentSize     Int?
+  attachmentMimeType String?
+  subGroup           SubGroup          @relation(fields: [subGroupId], references: [id], onDelete: Cascade)
+  author             User              @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  tags               MessageTag[]
 
   @@index([subGroupId, createdAt])
-}
-
-// An image shared in a sub-group (US-054). Its bytes live in Rainbow's file storage, shared with
-// the sub-group's bubble: only its Rainbow file id and metadata are kept here.
-model MessageImage {
-  messageId     String  @id
-  rainbowFileId String
-  fileName      String
-  mimeType      String
-  size          Int
-  message       Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
 }
 
 // Who wrote a tag or a FAQ entry: a member, or (later) a model writing them automatically.

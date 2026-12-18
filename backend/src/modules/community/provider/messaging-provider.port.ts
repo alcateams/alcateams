@@ -1,13 +1,16 @@
-/** A file already in the provider's storage, attached to the message (US-054). */
+/** A file already stored with the provider and shared with the bubble (US-053). */
 export interface OutgoingAttachment {
+  /** The provider's id of the stored file. */
   fileId: string;
-  fileName: string;
+  name: string;
   mimeType: string;
+  /** In bytes. */
   size: number;
 }
 
 export interface OutgoingMessage {
   bubbleId: string;
+  /** May be empty when the message only carries an attachment. */
   text: string;
   attachment?: OutgoingAttachment;
 }

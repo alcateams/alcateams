@@ -1,7 +1,7 @@
 import type { MessageProps } from "../domain/message.types";
 
-/** A message as indexed for search; a shared image isn't searchable. */
-export interface IndexedMessage extends Omit<MessageProps, "image"> {
+/** Attachments aren't searched (only their message's text is), so the indexer doesn't need them. */
+export interface IndexedMessage extends Omit<MessageProps, "attachment"> {
   communityId: string;
 }
 

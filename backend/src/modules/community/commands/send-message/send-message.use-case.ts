@@ -1,9 +1,8 @@
-import { ImageTooLargeError, UnsupportedImageError } from "../../domain/community.errors";
-import { detectImageType, imageFileName, MAX_IMAGE_SIZE } from "../../domain/image";
-import type { MessageImage, MessageProps } from "../../domain/message.types";
+import { attachmentMimeType } from "../../domain/image";
+import type { MessageAttachment, MessageProps } from "../../domain/message.types";
 import type { CommunityRepositoryPort } from "../../database/community.repository.port";
 import type { MessageRepositoryPort } from "../../database/message.repository.port";
-import type { FileStoragePort } from "../../provider/file-storage.port";
+import type { FileStoragePort, IncomingFile } from "../../provider/file-storage.port";
 import type { MessageIndexerPort } from "../../provider/message-indexer.port";
 import type { MessagingProviderPort } from "../../provider/messaging-provider.port";
 import { loadSubGroupForMember } from "../../services/community-access";
@@ -13,9 +12,10 @@ interface SendMessageInput {
   subGroupId: string;
   authorId: string;
   authorToken: string;
+  /** May be empty when a file is attached. */
   text: string;
-  /** An image to share (US-054); `text` may then be empty. */
-  image?: { clientName?: string; data: Uint8Array };
+  /** An optional attached file (US-053), already checked against the size limit. */
+  file?: IncomingFile;
 }
 
 export interface SentMessage {
@@ -38,8 +38,9 @@ export class SendMessageUseCase {
    * the channel's Rainbow bubble and the search index in the background: the database is the
    * source of truth, and Rainbow's S2S round-trips would otherwise delay the author.
    *
-   * An image is the exception: its bytes are only kept in Rainbow's file storage, shared with
-   * the bubble, so it is stored there first, and the message is only saved once that worked.
+   * An attached file is the exception: it is stored in Rainbow (shared with the bubble) before
+   * the message, so a message never links to a file that doesn't exist. If the message then
+   * can't be saved, the stored file is deleted again.
    */
   async execute(input: SendMessageInput): Promise<SentMessage> {
     const { community, subGroup } = await loadSubGroupForMember(
@@ -49,16 +50,22 @@ export class SendMessageUseCase {
       input.authorId,
     );
 
-    const image =
-      input.image &&
-      (await this.storeImage(input.image, subGroup.rainbowBubbleId, input.authorToken));
+    const attachment = input.file
+      ? await this.storeFile(input.authorToken, subGroup.rainbowBubbleId, input.file)
+      : undefined;
 
-    const message = await this.messageRepository.save({
-      subGroupId: subGroup.id,
-      authorId: input.authorId,
-      text: input.text,
-      ...(image && { image }),
-    });
+    let message: MessageProps;
+    try {
+      message = await this.messageRepository.save({
+        subGroupId: subGroup.id,
+        authorId: input.authorId,
+        text: input.text,
+        attachment,
+      });
+    } catch (error) {
+      if (attachment) await this.discardFile(input.authorToken, attachment.fileId);
+      throw error;
+    }
 
     const delivery = Promise.all([
       this.mirrorToRainbow(message, subGroup.rainbowBubbleId, input.authorToken),
@@ -77,16 +84,8 @@ export class SendMessageUseCase {
     try {
       rainbowMessageId = await this.messagingProvider.sendMessage(authorToken, message.authorId, {
         bubbleId,
-        // Rainbow needs a body: an image shared without text is announced by its name.
-        text: message.text || (message.image ? `📷 ${message.image.fileName}` : ""),
-        ...(message.image && {
-          attachment: {
-            fileId: message.image.rainbowFileId,
-            fileName: message.image.fileName,
-            mimeType: message.image.mimeType,
-            size: message.image.size,
-          },
-        }),
+        text: message.text,
+        ...(message.attachment && { attachment: message.attachment }),
       });
     } catch (error) {
       console.error(`[send-message] envoi du message ${message.id} à Rainbow impossible :`, error);
@@ -95,28 +94,6 @@ export class SendMessageUseCase {
     }
     // Rainbow has the message: a failure here must not flag it as undelivered.
     await this.setSyncStatus(message.id, "SYNCED", rainbowMessageId);
-  }
-
-  /** Checks the image is one we support, then stores it in Rainbow as the author. */
-  private async storeImage(
-    image: NonNullable<SendMessageInput["image"]>,
-    bubbleId: string,
-    authorToken: string,
-  ): Promise<MessageImage> {
-    if (image.data.byteLength > MAX_IMAGE_SIZE) {
-      throw new ImageTooLargeError(MAX_IMAGE_SIZE / (1024 * 1024));
-    }
-    const type = detectImageType(image.data);
-    if (!type) throw new UnsupportedImageError();
-
-    const fileName = imageFileName(image.clientName, type);
-    const rainbowFileId = await this.fileStorage.upload(authorToken, {
-      bubbleId,
-      fileName,
-      extension: type.extension,
-      data: image.data,
-    });
-    return { rainbowFileId, fileName, mimeType: type.mimeType, size: image.data.byteLength };
   }
 
   private async setSyncStatus(
@@ -129,6 +106,23 @@ export class SendMessageUseCase {
       .catch((error: unknown) => {
         console.error(`[send-message] statut du message ${messageId} non mis à jour :`, error);
       });
+  }
+
+  private async storeFile(
+    authorToken: string,
+    bubbleId: string,
+    file: IncomingFile,
+  ): Promise<MessageAttachment> {
+    // Checked against the content, so only real images are shown inline (US-054).
+    const checked = { ...file, mimeType: attachmentMimeType(file.mimeType, file.content) };
+    const fileId = await this.fileStorage.uploadToBubble(authorToken, bubbleId, checked);
+    return { fileId, name: file.name, size: file.size, mimeType: checked.mimeType };
+  }
+
+  private async discardFile(authorToken: string, fileId: string): Promise<void> {
+    await this.fileStorage.remove(authorToken, fileId).catch((error: unknown) => {
+      console.error(`[send-message] suppression du fichier orphelin ${fileId} impossible :`, error);
+    });
   }
 
   private async index(message: MessageProps, communityId: string): Promise<void> {

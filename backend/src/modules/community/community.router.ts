@@ -19,21 +19,18 @@ import {
   unpinMessageHandler,
 } from "./commands/pin-message/pin-message.http.controller";
 import { requestToJoinHandler } from "./commands/request-to-join/request-to-join.http.controller";
-import {
-  handleImageBodyError,
-  readImageBody,
-  sendImageHandler,
-} from "./commands/send-image/send-image.http.controller";
 import { sendMessageHandler } from "./commands/send-message/send-message.http.controller";
+import { acceptAttachment } from "./commands/send-message/send-message.upload";
+import { downloadAttachmentHandler } from "./queries/download-attachment/download-attachment.http.controller";
 import { warnMemberHandler } from "./commands/warn-member/warn-member.http.controller";
 import { getCommunityActivityHandler } from "./queries/get-community-activity/get-community-activity.http.controller";
 import { getCommunityHandler } from "./queries/get-community/get-community.http.controller";
 import { getMemberHandler } from "./queries/get-member/get-member.http.controller";
+import { getMemberActivityHandler } from "./queries/get-member-activity/get-member-activity.http.controller";
 import { listFaqHandler } from "./queries/list-faq/list-faq.http.controller";
 import { listJoinRequestsHandler } from "./queries/list-join-requests/list-join-requests.http.controller";
 import { listKnowledgeHandler } from "./queries/list-knowledge/list-knowledge.http.controller";
 import { listMembersHandler } from "./queries/list-members/list-members.http.controller";
-import { getMessageImageHandler } from "./queries/get-message-image/get-message-image.http.controller";
 import { listMessagesHandler } from "./queries/list-messages/list-messages.http.controller";
 import { listMyCommunitiesHandler } from "./queries/list-my-communities/list-my-communities.http.controller";
 import { searchMessagesHandler } from "./queries/search-messages/search-messages.http.controller";
@@ -65,6 +62,11 @@ communityRouter.get("/:id", requireAuth(identityProvider), getCommunityHandler);
 communityRouter.get("/:id/activity", requireAuth(identityProvider), getCommunityActivityHandler);
 communityRouter.get("/:id/members", requireAuth(identityProvider), listMembersHandler);
 communityRouter.get("/:id/members/:userId", requireAuth(identityProvider), getMemberHandler);
+communityRouter.get(
+  "/:id/members/:userId/activity",
+  requireAuth(identityProvider),
+  getMemberActivityHandler,
+);
 communityRouter.delete("/:id/members/:userId", requireAuth(identityProvider), excludeMemberHandler);
 communityRouter.patch(
   "/:id/members/:userId/role",
@@ -84,20 +86,13 @@ communityRouter.get(
 communityRouter.post(
   "/:id/subgroups/:subGroupId/messages",
   requireAuth(identityProvider),
+  acceptAttachment,
   sendMessageHandler,
 );
-// The image is the raw request body, read only once the caller is authenticated.
-communityRouter.post(
-  "/:id/subgroups/:subGroupId/images",
-  requireAuth(identityProvider),
-  readImageBody,
-  sendImageHandler,
-  handleImageBodyError,
-);
 communityRouter.get(
-  "/:id/subgroups/:subGroupId/messages/:messageId/image",
+  "/:id/subgroups/:subGroupId/messages/:messageId/attachment",
   requireAuth(identityProvider),
-  getMessageImageHandler,
+  downloadAttachmentHandler,
 );
 communityRouter.post(
   "/:id/subgroups/:subGroupId/join",

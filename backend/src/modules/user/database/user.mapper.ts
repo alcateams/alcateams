@@ -9,6 +9,9 @@ export function toEntity(record: PrismaUser): User {
     pseudo: record.pseudo,
     bio: record.bio,
     urls: record.urls,
+    name: record.name,
+    birthDate: record.birthDate,
+    language: record.language,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
   });
@@ -21,6 +24,9 @@ export function toPersistence(user: User): UserProps {
     pseudo: user.pseudo,
     bio: user.bio,
     urls: user.urls,
+    name: user.name,
+    birthDate: user.birthDate,
+    language: user.language,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
   };

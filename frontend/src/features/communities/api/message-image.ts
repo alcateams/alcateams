@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api-client'
-import { messageImageUrl } from './channel-messages'
+import { attachmentUrl } from './channel-messages'
 
 /**
- * Loads the image shared in a message, as an object URL to use in `<img src>`. The API needs the
- * auth header, which an `<img src>` can't send, so the image is fetched as a blob first.
+ * Loads an image attached to a message (US-054), as an object URL to use in `<img src>`. The API
+ * needs the bearer token, which an `<img src>` can't send, so the image is fetched as a blob.
  *
  * A shared image never changes, so it is fetched once and kept for the session (`gcTime:
  * Infinity`): each image gets a single object URL, reused by the thumbnail and the full-size
@@ -21,7 +21,7 @@ export const useMessageImage = (
     queryKey: ['message-image', communityId, subGroupId, messageId],
     queryFn: async (): Promise<string> => {
       const blob: Blob = await api.get(
-        messageImageUrl(communityId, subGroupId, messageId),
+        attachmentUrl(communityId, subGroupId, messageId),
         { responseType: 'blob' }
       )
       return URL.createObjectURL(blob)

@@ -1,13 +1,6 @@
-export class FileUploadFailedError extends Error {
-  constructor(reason: string) {
-    super(`Impossible d'envoyer l'image à Rainbow : ${reason}`);
-    this.name = "FileUploadFailedError";
-  }
-}
-
-export class FileDownloadFailedError extends Error {
-  constructor(reason: string) {
-    super(`Impossible de récupérer l'image depuis Rainbow : ${reason}`);
-    this.name = "FileDownloadFailedError";
+export class FileStorageFailedError extends Error {
+  constructor(step: string, cause: string) {
+    super(`Impossible de stocker ou lire le fichier (${step}) : ${cause}`);
+    this.name = "FileStorageFailedError";
   }
 }

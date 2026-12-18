@@ -1,7 +1,12 @@
 import type { FaqSearchHit, FaqSearchPort, FaqSearchQuery } from "./faq-search.port";
 import { FaqIndexSetup, type FaqDocument } from "./meilisearch-faq-indexer.adapter";
 import { FAQ_INDEX, type MeilisearchConfig, meilisearchRequest } from "./meilisearch-http";
-import { HIGHLIGHT_END, HIGHLIGHT_START, SNIPPET_WORDS, toSnippet } from "./meilisearch-message-search.adapter";
+import {
+  HIGHLIGHT_END,
+  HIGHLIGHT_START,
+  SNIPPET_WORDS,
+  toSnippet,
+} from "./meilisearch-message-search.adapter";
 import { MessageSearchUnavailableError } from "./message-search.errors";
 
 interface SearchResponse {

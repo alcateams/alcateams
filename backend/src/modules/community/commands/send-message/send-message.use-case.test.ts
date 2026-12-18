@@ -1,17 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  ImageTooLargeError,
   NotCommunityMemberError,
   NotSubGroupMemberError,
   SubGroupNotFoundError,
-  UnsupportedImageError,
 } from "../../domain/community.errors";
-import { MAX_IMAGE_SIZE } from "../../domain/image";
-import { FileUploadFailedError } from "../../provider/file-storage.errors";
 import {
   makeCommunity,
   makeCommunityRepository,
   makeFileStorage,
+  makeMessage,
   makeMessageIndexer,
   makeMessageRepository,
   makeMessagingProvider,
@@ -32,14 +29,89 @@ const setup = () => {
   const messages = makeMessageRepository();
   const messaging = makeMessagingProvider();
   const indexer = makeMessageIndexer();
-  const fileStorage = makeFileStorage();
-  const useCase = new SendMessageUseCase(communities, messages, messaging, indexer, fileStorage);
-  return { communities, messages, messaging, indexer, fileStorage, useCase };
+  const files = makeFileStorage();
+  const useCase = new SendMessageUseCase(communities, messages, messaging, indexer, files);
+  return { communities, messages, messaging, indexer, files, useCase };
+};
+
+const pdf = {
+  name: "programme.pdf",
+  mimeType: "application/pdf",
+  size: 7,
+  content: Buffer.from("contenu"),
 };
 
 describe("SendMessageUseCase", () => {
   beforeEach(() => vi.spyOn(console, "error").mockImplementation(() => {}));
   afterEach(() => vi.restoreAllMocks());
+
+  describe("with an attached file (US-053)", () => {
+    it("stores the file in Rainbow shared with the bubble, then the message", async () => {
+      const { messages, messaging, files, useCase } = setup();
+      const attachment = {
+        fileId: "rainbow-file-1",
+        name: "programme.pdf",
+        size: 7,
+        mimeType: "application/pdf",
+      };
+      messages.save.mockResolvedValue(makeMessage({ text: "", attachment }));
+
+      const { delivery } = await useCase.execute({ ...input, text: "", file: pdf });
+      await delivery;
+
+      expect(files.uploadToBubble).toHaveBeenCalledWith("user-token", "bubble-sub-1", pdf);
+      expect(messages.save).toHaveBeenCalledWith(expect.objectContaining({ text: "", attachment }));
+      // Rainbow gets the stored file's reference, so its clients show a downloadable card.
+      expect(messaging.sendMessage).toHaveBeenCalledWith("user-token", "user-1", {
+        bubbleId: "bubble-sub-1",
+        text: "",
+        attachment,
+      });
+    });
+
+    it("deletes the stored file when the message can't be saved", async () => {
+      const { messages, files, useCase } = setup();
+      messages.save.mockRejectedValue(new Error("db down"));
+
+      await expect(useCase.execute({ ...input, file: pdf })).rejects.toThrow("db down");
+      expect(files.remove).toHaveBeenCalledWith("user-token", "rainbow-file-1");
+    });
+
+    it("saves nothing when Rainbow refuses the file", async () => {
+      const { messages, files, useCase } = setup();
+      files.uploadToBubble.mockRejectedValue(new Error("quota"));
+
+      await expect(useCase.execute({ ...input, file: pdf })).rejects.toThrow("quota");
+      expect(messages.save).not.toHaveBeenCalled();
+    });
+    it("stores a real image with its detected type, so it is shown inline (US-054)", async () => {
+      const { messages, files, useCase } = setup();
+      const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]);
+      const photo = { name: "photo", mimeType: "application/octet-stream", size: 10, content: png };
+
+      await useCase.execute({ ...input, text: "", file: photo });
+
+      expect(files.uploadToBubble).toHaveBeenCalledWith("user-token", "bubble-sub-1", {
+        ...photo,
+        mimeType: "image/png",
+      });
+      expect(messages.save).toHaveBeenCalledWith(
+        expect.objectContaining({ attachment: expect.objectContaining({ mimeType: "image/png" }) }),
+      );
+    });
+
+    it("does not let a file pass for an image its content doesn't match (US-054)", async () => {
+      const { files, useCase } = setup();
+
+      await useCase.execute({ ...input, file: { ...pdf, mimeType: "image/png" } });
+
+      expect(files.uploadToBubble).toHaveBeenCalledWith(
+        "user-token",
+        "bubble-sub-1",
+        expect.objectContaining({ mimeType: "application/octet-stream" }),
+      );
+    });
+  });
 
   it("stores the message, then mirrors it to the channel's bubble as the author", async () => {
     const { messages, messaging, useCase } = setup();
@@ -123,90 +195,5 @@ describe("SendMessageUseCase", () => {
       SubGroupNotFoundError,
     );
     expect(messages.save).not.toHaveBeenCalled();
-  });
-
-  describe("with an image (US-054)", () => {
-    const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]);
-    const imageInput = { ...input, text: "", image: { clientName: "Vacances.PNG", data: PNG } };
-
-    it("stores the image in Rainbow for the bubble, then saves the message with it", async () => {
-      const { fileStorage, messages, useCase } = setup();
-
-      await useCase.execute(imageInput);
-
-      expect(fileStorage.upload).toHaveBeenCalledWith("user-token", {
-        bubbleId: "bubble-sub-1",
-        fileName: "Vacances.png",
-        extension: "png",
-        data: PNG,
-      });
-      expect(messages.save).toHaveBeenCalledWith({
-        subGroupId: "sub-1",
-        authorId: "user-1",
-        text: "",
-        image: {
-          rainbowFileId: "rainbow-file-1",
-          fileName: "Vacances.png",
-          mimeType: "image/png",
-          size: PNG.byteLength,
-        },
-      });
-    });
-
-    it("posts the image in the bubble as an attachment, announced by its name", async () => {
-      const { messaging, useCase } = setup();
-
-      const { delivery } = await useCase.execute(imageInput);
-      await delivery;
-
-      expect(messaging.sendMessage).toHaveBeenCalledWith("user-token", "user-1", {
-        bubbleId: "bubble-sub-1",
-        text: "📷 Vacances.png",
-        attachment: {
-          fileId: "rainbow-file-1",
-          fileName: "Vacances.png",
-          mimeType: "image/png",
-          size: PNG.byteLength,
-        },
-      });
-    });
-
-    it("rejects a file that is not a supported image, before storing anything", async () => {
-      const { fileStorage, messages, useCase } = setup();
-      const svg = new TextEncoder().encode("<svg onload='alert(1)'/>");
-
-      await expect(
-        useCase.execute({ ...imageInput, image: { clientName: "x.png", data: svg } }),
-      ).rejects.toThrow(UnsupportedImageError);
-      expect(fileStorage.upload).not.toHaveBeenCalled();
-      expect(messages.save).not.toHaveBeenCalled();
-    });
-
-    it("rejects an image over the size limit", async () => {
-      const { fileStorage, useCase } = setup();
-      const huge = new Uint8Array(MAX_IMAGE_SIZE + 1);
-      huge.set(PNG);
-
-      await expect(useCase.execute({ ...imageInput, image: { data: huge } })).rejects.toThrow(
-        ImageTooLargeError,
-      );
-      expect(fileStorage.upload).not.toHaveBeenCalled();
-    });
-
-    it("saves no message when Rainbow refuses the image", async () => {
-      const { fileStorage, messages, useCase } = setup();
-      fileStorage.upload.mockRejectedValue(new FileUploadFailedError("quota"));
-
-      await expect(useCase.execute(imageInput)).rejects.toThrow(FileUploadFailedError);
-      expect(messages.save).not.toHaveBeenCalled();
-    });
-
-    it("checks sub-group membership before storing the image", async () => {
-      const { communities, fileStorage, useCase } = setup();
-      communities.isSubGroupMember.mockResolvedValue(false);
-
-      await expect(useCase.execute(imageInput)).rejects.toThrow(NotSubGroupMemberError);
-      expect(fileStorage.upload).not.toHaveBeenCalled();
-    });
   });
 });

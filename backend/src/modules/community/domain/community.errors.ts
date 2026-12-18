@@ -149,16 +149,9 @@ export class FaqEntryNotFoundError extends Error {
   }
 }
 
-export class UnsupportedImageError extends Error {
+export class AttachmentNotFoundError extends Error {
   constructor() {
-    super("Format d'image non pris en charge : utilisez une image JPEG, PNG, GIF ou WebP");
-    this.name = "UnsupportedImageError";
-  }
-}
-
-export class ImageTooLargeError extends Error {
-  constructor(maxMegabytes: number) {
-    super(`L'image dépasse la taille maximale de ${maxMegabytes} Mo`);
-    this.name = "ImageTooLargeError";
+    super("Ce fichier est introuvable");
+    this.name = "AttachmentNotFoundError";
   }
 }

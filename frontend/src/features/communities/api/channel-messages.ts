@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios'
 import {
   type InfiniteData,
   useInfiniteQuery,
@@ -21,24 +22,6 @@ export const channelMessagesQueryKey = (
 
 const messagesUrl = (communityId: string, subGroupId: string) =>
   `/api/communities/${communityId}/subgroups/${subGroupId}/messages`
-
-/** Where the image shared in a message is served, to members of the sub-group only. */
-export const messageImageUrl = (
-  communityId: string,
-  subGroupId: string,
-  messageId: string
-) => `${messagesUrl(communityId, subGroupId)}/${messageId}/image`
-
-/** Image formats the API accepts (it checks the bytes themselves too). */
-export const ACCEPTED_IMAGE_TYPES = [
-  'image/jpeg',
-  'image/png',
-  'image/gif',
-  'image/webp',
-]
-
-/** Mirrors the API's limit. */
-export const MAX_IMAGE_SIZE = 10 * 1024 * 1024
 
 const getMessages = (
   communityId: string,
@@ -64,7 +47,16 @@ export const useChannelMessages = (communityId: string, subGroupId: string) => {
   })
 }
 
-type SendMessageInput = { text: string }
+type SendMessageInput = { text: string; file?: File }
+
+/** A JSON body for text alone; multipart as soon as a file is attached (US-053). */
+const messageBody = ({ text, file }: SendMessageInput) => {
+  if (!file) return { text }
+  const form = new FormData()
+  form.append('text', text)
+  form.append('file', file)
+  return form
+}
 
 /** Posts a message, showing it in the thread immediately while the request is in flight. */
 export const useSendMessage = (
@@ -76,9 +68,9 @@ export const useSendMessage = (
   const queryKey = channelMessagesQueryKey(communityId, subGroupId)
 
   return useMutation({
-    mutationFn: ({ text }: SendMessageInput): Promise<Message> =>
-      api.post(messagesUrl(communityId, subGroupId), { text }),
-    onMutate: async ({ text }) => {
+    mutationFn: (input: SendMessageInput): Promise<Message> =>
+      api.post(messagesUrl(communityId, subGroupId), messageBody(input)),
+    onMutate: async ({ text, file }) => {
       // Don't let an in-flight poll overwrite the optimistic message.
       await queryClient.cancelQueries({ queryKey })
 
@@ -89,7 +81,9 @@ export const useSendMessage = (
         createdAt: new Date().toISOString(),
         pinnedAt: null,
         tags: [],
-        image: null,
+        attachment: file
+          ? { name: file.name, size: file.size, mimeType: file.type }
+          : null,
       }
       queryClient.setQueryData<InfiniteData<MessagePage>>(queryKey, (data) => {
         const [newest, ...older] = data?.pages ?? []
@@ -125,28 +119,45 @@ export const useSendMessage = (
 }
 
 /**
- * Shares an image in the channel. The image is stored in Rainbow before the message exists, so
- * it shows up once the server confirms, rather than optimistically.
+ * Saves a message's attached file. The API needs the bearer token, which a plain link can't
+ * send, so the file is fetched as a blob and saved through a temporary object URL.
  */
-export const useSendImage = (communityId: string, subGroupId: string) => {
-  const queryClient = useQueryClient()
+/** Where a message's attached file is served, to the members of its channel only. */
+export const attachmentUrl = (
+  communityId: string,
+  subGroupId: string,
+  messageId: string
+) => `${messagesUrl(communityId, subGroupId)}/${messageId}/attachment`
 
-  return useMutation({
-    mutationFn: (file: File): Promise<Message> =>
-      api.post(
-        `/api/communities/${communityId}/subgroups/${subGroupId}/images`,
-        file,
-        {
-          headers: {
-            'Content-Type': file.type || 'application/octet-stream',
-            // Headers are ASCII only: the name may hold accents.
-            'X-File-Name': encodeURIComponent(file.name),
-          },
-        }
-      ),
-    onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: channelMessagesQueryKey(communityId, subGroupId),
-      }),
-  })
+export async function downloadAttachment(
+  communityId: string,
+  subGroupId: string,
+  message: Message
+): Promise<void> {
+  if (!message.attachment) return
+  const url = attachmentUrl(communityId, subGroupId, message.id)
+
+  let blob: Blob
+  try {
+    blob = await api.get<Blob, Blob>(url, { responseType: 'blob' })
+  } catch (error) {
+    // With `responseType: 'blob'`, even a JSON error body arrives as a blob: decode it so
+    // `handleServerError` can show the server's message.
+    if (isAxiosError(error) && error.response?.data instanceof Blob) {
+      try {
+        error.response.data = JSON.parse(await error.response.data.text())
+      } catch {
+        // Not JSON: keep the generic error.
+      }
+    }
+    throw error
+  }
+
+  const objectUrl = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = objectUrl
+  link.download = message.attachment.name
+  link.click()
+  // Give the browser a moment to start the download before freeing the blob.
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 1_000)
 }

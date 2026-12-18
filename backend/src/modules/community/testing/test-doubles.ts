@@ -9,8 +9,8 @@ import type { JoinRequestRepositoryPort } from "../database/join-request.reposit
 import type { MessageRepositoryPort } from "../database/message.repository.port";
 import type { CommunityProviderPort } from "../provider/community-provider.port";
 import type { FaqIndexerPort } from "../provider/faq-indexer.port";
-import type { FaqSearchPort } from "../provider/faq-search.port";
 import type { FileStoragePort } from "../provider/file-storage.port";
+import type { FaqSearchPort } from "../provider/faq-search.port";
 import type { MessageIndexerPort } from "../provider/message-indexer.port";
 import type { MessageSearchPort } from "../provider/message-search.port";
 import type { MessagingProviderPort } from "../provider/messaging-provider.port";
@@ -82,19 +82,24 @@ export const makeMessage = (overrides: Partial<MessageProps> = {}): MessageProps
   authorId: "user-1",
   authorPseudo: "alice",
   text: "Bonjour",
+  attachment: null,
   rainbowSyncStatus: "PENDING",
   createdAt: new Date("2026-10-23T10:00:00Z"),
   pinnedAt: null,
   tags: [],
-  image: null,
   ...overrides,
 });
 
+export const makeFileStorage = () =>
+  ({
+    uploadToBubble: vi.fn<FileStoragePort["uploadToBubble"]>(async () => "rainbow-file-1"),
+    download: vi.fn<FileStoragePort["download"]>(async () => Buffer.from("contenu")),
+    remove: vi.fn<FileStoragePort["remove"]>(async () => {}),
+  }) satisfies FileStoragePort;
+
 export const makeMessageRepository = () =>
   ({
-    save: vi.fn<MessageRepositoryPort["save"]>(async ({ image, ...props }) =>
-      makeMessage({ ...props, image: image ?? null }),
-    ),
+    save: vi.fn<MessageRepositoryPort["save"]>(async (props) => makeMessage(props)),
     listBySubGroup: vi.fn<MessageRepositoryPort["listBySubGroup"]>(async () => ({
       messages: [],
       nextCursor: null,
@@ -135,12 +140,6 @@ export const makeMessagingProvider = () =>
   ({
     sendMessage: vi.fn<MessagingProviderPort["sendMessage"]>(async () => "rainbow-message-1"),
   }) satisfies MessagingProviderPort;
-
-export const makeFileStorage = () =>
-  ({
-    upload: vi.fn<FileStoragePort["upload"]>(async () => "rainbow-file-1"),
-    download: vi.fn<FileStoragePort["download"]>(async () => new Uint8Array([1, 2, 3])),
-  }) satisfies FileStoragePort;
 
 export const makeMessageIndexer = () =>
   ({ index: vi.fn<MessageIndexerPort["index"]>(async () => {}) }) satisfies MessageIndexerPort;

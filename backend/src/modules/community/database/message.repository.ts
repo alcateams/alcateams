@@ -17,7 +17,6 @@ import type {
 const INCLUDE_AUTHOR = {
   author: { select: { pseudo: true } },
   tags: { select: { tag: true, source: true }, orderBy: { tag: "asc" } },
-  image: { select: { rainbowFileId: true, fileName: true, mimeType: true, size: true } },
 } satisfies Prisma.MessageInclude;
 
 type MessageRecord = Prisma.MessageGetPayload<{ include: typeof INCLUDE_AUTHOR }>;
@@ -50,11 +49,18 @@ function toProps(record: MessageRecord): MessageProps {
     authorId: record.authorId,
     authorPseudo: record.author.pseudo,
     text: record.text,
+    attachment: record.attachmentFileId
+      ? {
+          fileId: record.attachmentFileId,
+          name: record.attachmentName ?? "fichier",
+          size: record.attachmentSize ?? 0,
+          mimeType: record.attachmentMimeType ?? "application/octet-stream",
+        }
+      : null,
     rainbowSyncStatus: record.rainbowSyncStatus,
     createdAt: record.createdAt,
     pinnedAt: record.pinnedAt,
     tags: record.tags.map(({ tag, source }) => ({ name: tag, source })),
-    image: record.image,
   };
 }
 
@@ -75,10 +81,17 @@ function tagWrites(messageId: string, tags: string[], source: TagSource) {
 }
 
 export class MessageRepository implements MessageRepositoryPort {
-  async save({ image, ...message }: CreateMessageProps): Promise<MessageProps> {
-    // A nested create: the message and its image are written atomically.
+  async save({ attachment, ...message }: CreateMessageProps): Promise<MessageProps> {
     const record = await database.message.create({
-      data: { ...message, ...(image && { image: { create: image } }) },
+      data: {
+        ...message,
+        ...(attachment && {
+          attachmentFileId: attachment.fileId,
+          attachmentName: attachment.name,
+          attachmentSize: attachment.size,
+          attachmentMimeType: attachment.mimeType,
+        }),
+      },
       include: INCLUDE_AUTHOR,
     });
     return toProps(record);
@@ -214,6 +227,7 @@ export class MessageRepository implements MessageRepositoryPort {
       WHERE sg."communityId" = ${communityId}
         AND m."createdAt" >= (${query.from}::timestamp AT TIME ZONE ${query.timeZone}::text)
                              AT TIME ZONE 'UTC'
+        ${query.authorId ? Prisma.sql`AND m."authorId" = ${query.authorId}` : Prisma.empty}
       GROUP BY 1
     `;
 
