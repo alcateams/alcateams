@@ -11,10 +11,7 @@ import { createFileSearch } from "../../provider/search-engine";
 import { searchFilesDto } from "./search-files.request.dto";
 import { SearchFilesUseCase } from "./search-files.use-case";
 
-const searchFilesUseCase = new SearchFilesUseCase(
-  new CommunityRepository(),
-  createFileSearch(),
-);
+const searchFilesUseCase = new SearchFilesUseCase(new CommunityRepository(), createFileSearch());
 
 export const searchFilesHandler = async (req: Request, res: Response) => {
   const validation = searchFilesDto.safeParse(req.query);

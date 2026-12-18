@@ -36,7 +36,11 @@ describe("MeilisearchFileSearch", () => {
     expect(String(fetchMock.mock.calls[1]![0])).toBe("https://meili.test/indexes/messages/search");
     expect(body).toMatchObject({
       q: "budget",
-      filter: ["hasAttachment = true", 'subGroupId IN ["s1", "s\\"2"]', 'attachmentCategory = "pdf"'],
+      filter: [
+        "hasAttachment = true",
+        'subGroupId IN ["s1", "s\\"2"]',
+        'attachmentCategory = "pdf"',
+      ],
       attributesToSearchOn: ["attachmentName", "text"],
       attributesToHighlight: ["attachmentName"],
     });

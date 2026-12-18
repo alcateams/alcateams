@@ -54,7 +54,8 @@ export function toMessageDocument(message: IndexedMessage): MessageDocument {
     createdAt: message.createdAt.getTime(),
     pinnedAt: message.pinnedAt?.getTime() ?? null,
     attachmentName: message.attachment?.name ?? null,
-    attachmentCategory: message.attachment != null ? attachmentCategory(message.attachment.mimeType) : null,
+    attachmentCategory:
+      message.attachment != null ? attachmentCategory(message.attachment.mimeType) : null,
     attachmentSize: message.attachment?.size ?? null,
     attachmentMimeType: message.attachment?.mimeType ?? null,
     hasAttachment: message.attachment != null,

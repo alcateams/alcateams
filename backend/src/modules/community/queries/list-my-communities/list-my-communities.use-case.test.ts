@@ -84,9 +84,7 @@ describe("ListMyCommunitiesUseCase", () => {
     expect(result[0]?.joinedSubGroupIds).toEqual(["sub-1"]);
     expect(communities.listJoinedSubGroupIdsForUser).toHaveBeenCalledTimes(1);
     expect(communities.listJoinedSubGroupIdsForUser).toHaveBeenCalledWith("u1");
-    expect(
-      toCommunityWithRoleResponse(result[0]!).subGroups.map((s) => [s.id, s.joined]),
-    ).toEqual([
+    expect(toCommunityWithRoleResponse(result[0]!).subGroups.map((s) => [s.id, s.joined])).toEqual([
       ["general", false],
       ["sub-1", true],
     ]);

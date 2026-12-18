@@ -168,7 +168,10 @@ describe("CommunityRepository sub-group membership", () => {
 
   it("listJoinedSubGroupIdsForUser spans every community", async () => {
     db.subGroupMember.findMany.mockResolvedValue([{ subGroupId: "s1" }, { subGroupId: "s2" }]);
-    expect(await new CommunityRepository().listJoinedSubGroupIdsForUser("u1")).toEqual(["s1", "s2"]);
+    expect(await new CommunityRepository().listJoinedSubGroupIdsForUser("u1")).toEqual([
+      "s1",
+      "s2",
+    ]);
     expect(db.subGroupMember.findMany).toHaveBeenCalledWith({
       where: { userId: "u1" },
       select: { subGroupId: true },
