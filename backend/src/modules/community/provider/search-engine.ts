@@ -42,5 +42,7 @@ export function createFaqIndexer(): FaqIndexerPort {
 
 export function createFaqSearch(): FaqSearchPort {
   warnIfDisabled();
-  return meilisearchConfig ? new MeilisearchFaqSearch(meilisearchConfig) : new UnavailableFaqSearch();
+  return meilisearchConfig
+    ? new MeilisearchFaqSearch(meilisearchConfig)
+    : new UnavailableFaqSearch();
 }
