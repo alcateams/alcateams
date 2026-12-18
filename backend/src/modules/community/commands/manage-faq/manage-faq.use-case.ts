@@ -43,7 +43,11 @@ export class ManageFaqUseCase {
       throw new FaqEntryNotFoundError();
     }
     this.faqIndexer.remove(input.entryId).catch((error: unknown) => {
-      console.error("[manage-faq] suppression de l'entrée %s de l'index impossible :", input.entryId, error);
+      console.error(
+        "[manage-faq] suppression de l'entrée %s de l'index impossible :",
+        input.entryId,
+        error,
+      );
     });
   }
 

@@ -17,7 +17,10 @@ export const HIGHLIGHT_END = "\uE001";
 export const SNIPPET_WORDS = 30;
 
 interface SearchResponse {
-  hits: (Omit<MessageDocument, "pinnedAt"> & { pinnedAt?: number | null; _formatted?: { text?: string } })[];
+  hits: (Omit<MessageDocument, "pinnedAt"> & {
+    pinnedAt?: number | null;
+    _formatted?: { text?: string };
+  })[];
   estimatedTotalHits?: number;
 }
 

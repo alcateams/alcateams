@@ -1,9 +1,5 @@
 import type { FaqIndexerPort, IndexedFaqEntry } from "./faq-indexer.port";
-import {
-  FAQ_INDEX,
-  type MeilisearchConfig,
-  meilisearchRequest,
-} from "./meilisearch-http";
+import { FAQ_INDEX, type MeilisearchConfig, meilisearchRequest } from "./meilisearch-http";
 
 const INDEX_SETTINGS = {
   searchableAttributes: ["question", "answer"],
@@ -60,19 +56,10 @@ export class MeilisearchFaqIndexer implements FaqIndexerPort {
 
   /** Empties the index, so a full reindex also drops entries deleted since. */
   async clear(): Promise<void> {
-    await this.enqueue(
-      "vidage de l'index de FAQ",
-      "DELETE",
-      `/indexes/${FAQ_INDEX}/documents`,
-    );
+    await this.enqueue("vidage de l'index de FAQ", "DELETE", `/indexes/${FAQ_INDEX}/documents`);
   }
 
-  private enqueue(
-    step: string,
-    method: string,
-    path: string,
-    body?: unknown,
-  ): Promise<void> {
+  private enqueue(step: string, method: string, path: string, body?: unknown): Promise<void> {
     const run = async () => {
       await this.setup.ensure();
       await meilisearchRequest(this.config, step, method, path, body);
