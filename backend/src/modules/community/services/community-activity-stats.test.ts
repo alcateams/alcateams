@@ -69,6 +69,21 @@ describe("loadActivityStats", () => {
     );
   });
 
+  it("reports zero activity but real member counts when the activity query fails", async () => {
+    const { communities, messages } = setup();
+    messages.getActivity.mockRejectedValue(new Error("timeout"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const stats = await loadActivityStats(communities, messages, ["active"]);
+
+    expect(stats.get("active")).toEqual({
+      memberCount: 23,
+      activeMemberCount: 0,
+      messageCount: 0,
+      lastMessageAt: null,
+    });
+  });
+
   it("does not query anything without communities", async () => {
     const { communities, messages } = setup();
 

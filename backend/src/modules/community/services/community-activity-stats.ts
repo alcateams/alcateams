@@ -20,7 +20,11 @@ export async function loadActivityStats(
   const since = new Date(Date.now() - ACTIVITY_WINDOW_MS);
   const [memberCounts, activity] = await Promise.all([
     communityRepository.countMembers(communityIds),
-    messageRepository.getActivity(communityIds, since),
+    // Stats are secondary: a failing aggregate must not take down the pages that show them.
+    messageRepository.getActivity(communityIds, since).catch((error: unknown) => {
+      console.error("[community-activity-stats] activité non chargée :", error);
+      return new Map<string, never>();
+    }),
   ]);
 
   return new Map(
