@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { User } from "../../domain/user.entity";
 import { UserNotFoundError } from "../../domain/user.errors";
 import type { UserRepositoryPort } from "../../database/user.repository.port";
@@ -47,6 +47,30 @@ describe("UpdateAccountUseCase", () => {
 });
 
 describe("updateAccountDto", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-18T12:00:00.000Z"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("accepts someone who turns 14 today", () => {
+    expect(updateAccountDto.safeParse({ ...validInput, birthDate: "2012-12-18" }).success).toBe(
+      true,
+    );
+  });
+
+  it("rejects someone younger than 14 with a clear message", () => {
+    const result = updateAccountDto.safeParse({ ...validInput, birthDate: "2012-12-19" });
+
+    expect(result.success).toBe(false);
+    expect(result.error?.flatten().fieldErrors.birthDate).toEqual([
+      "Vous devez avoir au moins 14 ans",
+    ]);
+  });
+
   it("trims the name", () => {
     expect(updateAccountDto.parse({ ...validInput, name: "  Ada  " }).name).toBe("Ada");
   });

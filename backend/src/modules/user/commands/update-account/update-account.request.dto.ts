@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { latestAllowedBirthDate, MIN_USER_AGE } from "../../domain/user.age";
 import { SUPPORTED_LANGUAGES } from "../../domain/user.languages";
 
 const MIN_BIRTH_DATE = "1900-01-01";
@@ -16,8 +17,8 @@ export const updateAccountDto = z
       .date("Date de naissance invalide")
       .refine((value) => value >= MIN_BIRTH_DATE, "Date de naissance invalide")
       .refine(
-        (value) => value <= new Date().toISOString().slice(0, 10),
-        "La date de naissance ne peut pas être dans le futur",
+        (value) => value <= latestAllowedBirthDate(),
+        `Vous devez avoir au moins ${MIN_USER_AGE} ans`,
       ),
 
     language: z.enum(SUPPORTED_LANGUAGES, "Langue non prise en charge"),

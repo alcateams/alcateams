@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { z } from 'zod'
-import { format, parseISO } from 'date-fns'
+import { format, parseISO, startOfDay, subYears } from 'date-fns'
 import { useForm } from 'react-hook-form'
 import { CaretSortIcon, CheckIcon } from '@radix-ui/react-icons'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -47,6 +47,13 @@ const languages = [
   { label: 'Chinese', value: 'zh' },
 ] as const
 
+const MIN_AGE = 14
+
+/** Latest date of birth for someone who is at least `MIN_AGE` years old today. */
+function latestAllowedBirthDate(): Date {
+  return subYears(startOfDay(new Date()), MIN_AGE)
+}
+
 const accountFormSchema = z.object({
   name: z
     .string()
@@ -54,7 +61,12 @@ const accountFormSchema = z.object({
     .min(1, 'Please enter your name.')
     .min(2, 'Name must be at least 2 characters.')
     .max(30, 'Name must not be longer than 30 characters.'),
-  dob: z.date('Please select your date of birth.'),
+  dob: z
+    .date('Please select your date of birth.')
+    .refine(
+      (date) => date <= latestAllowedBirthDate(),
+      `You must be at least ${MIN_AGE} years old.`
+    ),
   language: z.string('Please select a language.'),
 })
 
@@ -155,7 +167,11 @@ export function AccountForm() {
           render={({ field }) => (
             <FormItem className='flex flex-col'>
               <FormLabel>Date of birth</FormLabel>
-              <DatePicker selected={field.value} onSelect={field.onChange} />
+              <DatePicker
+                selected={field.value}
+                onSelect={field.onChange}
+                maxDate={latestAllowedBirthDate()}
+              />
               <FormDescription>
                 Your date of birth is used to calculate your age.
               </FormDescription>
