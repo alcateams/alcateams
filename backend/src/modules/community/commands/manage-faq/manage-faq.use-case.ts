@@ -43,14 +43,14 @@ export class ManageFaqUseCase {
       throw new FaqEntryNotFoundError();
     }
     this.faqIndexer.remove(input.entryId).catch((error: unknown) => {
-      console.error(`[manage-faq] suppression de l'entrée ${input.entryId} de l'index impossible :`, error);
+      console.error("[manage-faq] suppression de l'entrée %s de l'index impossible :", input.entryId, error);
     });
   }
 
   /** The index is refreshed in the background: a search engine outage must not block the FAQ. */
   private reindex(entry: FaqEntryProps): void {
     this.faqIndexer.index([entry]).catch((error: unknown) => {
-      console.error(`[manage-faq] indexation de l'entrée ${entry.id} impossible :`, error);
+      console.error("[manage-faq] indexation de l'entrée %s impossible :", entry.id, error);
     });
   }
 
