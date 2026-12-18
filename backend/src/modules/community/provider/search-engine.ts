@@ -1,4 +1,7 @@
 import { meilisearchConfig } from "../../../config/meilisearch.config";
+import type { FileSearchPort } from "./file-search.port";
+import { MeilisearchFileSearch } from "./meilisearch-file-search.adapter";
+import { UnavailableFileSearch } from "./unavailable-file-search.adapter";
 import type { FaqIndexerPort } from "./faq-indexer.port";
 import type { FaqSearchPort } from "./faq-search.port";
 import { MeilisearchFaqIndexer } from "./meilisearch-faq-indexer.adapter";
@@ -36,6 +39,13 @@ export function createMessageSearch(): MessageSearchPort {
   return meilisearchConfig
     ? new MeilisearchMessageSearch(meilisearchConfig)
     : new UnavailableMessageSearch();
+}
+
+export function createFileSearch(): FileSearchPort {
+  warnIfDisabled();
+  return meilisearchConfig
+    ? new MeilisearchFileSearch(meilisearchConfig)
+    : new UnavailableFileSearch();
 }
 
 export function createFaqIndexer(): FaqIndexerPort {
