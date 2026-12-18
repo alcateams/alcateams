@@ -259,3 +259,77 @@ describe("MessageRepository.getActivity (PostgreSQL)", () => {
     expect(typeof photo?.activeMemberCount).toBe("number");
   });
 });
+
+describe("MessageRepository.countByPeriod (PostgreSQL)", () => {
+  const PARIS = "Europe/Paris";
+  const repository = new MessageRepository();
+
+  beforeAll(async () => {
+    await database.user.create({ data: { id: "eve", email: "eve@test.local", pseudo: "eve" } });
+    await createCommunity("histo", ["general", "photos"]);
+    await createCommunity("histo-autre", ["general"]);
+    await createCommunity("histo-vide", ["general"]);
+
+    // Summer (UTC+2): 21:59:59.999Z is still May 31 in Paris, 22:00Z is already June 1.
+    await post("histo-general", "eve", new Date("2026-05-31T21:59:59.999Z"));
+    await post("histo-general", "eve", new Date("2026-05-31T22:00:00Z"));
+    await post("histo-general", "eve", new Date("2026-06-30T22:30:00Z")); // July 1, 00:30
+    await post("histo-general", "eve", new Date("2026-07-14T22:30:00Z")); // July 15, 00:30
+    // Winter (UTC+1): 22:59:59.999Z is still the same day in Paris, 23:00Z is the next one.
+    await post("histo-general", "eve", new Date("2026-11-29T22:59:59.999Z")); // Nov 29
+    await post("histo-general", "eve", new Date("2026-11-29T23:00:00Z")); // Nov 30, 00:00
+    await post("histo-general", "eve", new Date("2026-11-30T22:59:59.999Z")); // Nov 30, 23:59
+    await post("histo-general", "eve", new Date("2026-11-30T23:00:00Z")); // Dec 1, 00:00
+    // Same day in both channels: counted together.
+    await post("histo-general", "eve", new Date("2026-12-05T10:00:00Z"));
+    await post("histo-photos", "eve", new Date("2026-12-05T15:00:00Z"));
+
+    // Another community's message, on a counted day: never mixed in.
+    await post("histo-autre-general", "eve", new Date("2026-12-05T12:00:00Z"));
+  });
+
+  it("counts per Paris day from that day's midnight, across all channels", async () => {
+    const counts = await repository.countByPeriod("histo", {
+      granularity: "day",
+      from: "2026-11-30",
+      timeZone: PARIS,
+    });
+
+    // Nov 29 at 23:59:59 Paris time is before the start; Nov 30 at 23:00Z is Dec 1 in Paris.
+    expect(counts).toEqual(
+      new Map([
+        ["2026-11-30", 2],
+        ["2026-12-01", 1],
+        ["2026-12-05", 2],
+      ]),
+    );
+  });
+
+  it("counts per Paris month, summer time included", async () => {
+    const counts = await repository.countByPeriod("histo", {
+      granularity: "month",
+      from: "2026-06-01",
+      timeZone: PARIS,
+    });
+
+    // May 31 at 23:59:59 Paris time is before the start; June 30 at 22:30Z is July in Paris.
+    expect(counts).toEqual(
+      new Map([
+        ["2026-06", 1],
+        ["2026-07", 2],
+        ["2026-11", 3],
+        ["2026-12", 3],
+      ]),
+    );
+  });
+
+  it("returns an empty map for a community without messages", async () => {
+    const counts = await repository.countByPeriod("histo-vide", {
+      granularity: "day",
+      from: "2026-11-01",
+      timeZone: PARIS,
+    });
+
+    expect(counts.size).toBe(0);
+  });
+});

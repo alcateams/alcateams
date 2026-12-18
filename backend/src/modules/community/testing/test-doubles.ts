@@ -98,6 +98,7 @@ export const makeMessageRepository = () =>
     })),
     updateRainbowSync: vi.fn<MessageRepositoryPort["updateRainbowSync"]>(async () => {}),
     getActivity: vi.fn<MessageRepositoryPort["getActivity"]>(async () => new Map()),
+    countByPeriod: vi.fn<MessageRepositoryPort["countByPeriod"]>(async () => new Map()),
     findById: vi.fn<MessageRepositoryPort["findById"]>(async (id) => makeMessage({ id })),
     setPinned: vi.fn<MessageRepositoryPort["setPinned"]>(async () => {}),
     replaceTags: vi.fn<MessageRepositoryPort["replaceTags"]>(async () => {}),

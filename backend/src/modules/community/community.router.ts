@@ -21,6 +21,7 @@ import {
 import { requestToJoinHandler } from "./commands/request-to-join/request-to-join.http.controller";
 import { sendMessageHandler } from "./commands/send-message/send-message.http.controller";
 import { warnMemberHandler } from "./commands/warn-member/warn-member.http.controller";
+import { getCommunityActivityHandler } from "./queries/get-community-activity/get-community-activity.http.controller";
 import { getCommunityHandler } from "./queries/get-community/get-community.http.controller";
 import { getMemberHandler } from "./queries/get-member/get-member.http.controller";
 import { listFaqHandler } from "./queries/list-faq/list-faq.http.controller";
@@ -55,6 +56,7 @@ communityRouter.patch(
   changeCommunityVisibilityHandler,
 );
 communityRouter.get("/:id", requireAuth(identityProvider), getCommunityHandler);
+communityRouter.get("/:id/activity", requireAuth(identityProvider), getCommunityActivityHandler);
 communityRouter.get("/:id/members", requireAuth(identityProvider), listMembersHandler);
 communityRouter.get("/:id/members/:userId", requireAuth(identityProvider), getMemberHandler);
 communityRouter.delete("/:id/members/:userId", requireAuth(identityProvider), excludeMemberHandler);

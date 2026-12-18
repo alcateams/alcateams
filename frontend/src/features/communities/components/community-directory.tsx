@@ -17,6 +17,7 @@ import {
   useSearchCommunities,
 } from '../api/search-communities'
 import { ROLE_LABELS } from '../role-labels'
+import { CommunityAdvancedStats } from './community-advanced-stats'
 import { CommunityLeaveDialog } from './community-leave-dialog'
 import { CommunityMembersSheet } from './community-members-sheet'
 import { CommunityPreviewStats } from './community-preview-stats'
@@ -270,6 +271,7 @@ function CommunityResult({
         )}
       </div>
       <CommunityPreviewStats stats={community.stats} className='mt-3' />
+      <CommunityAdvancedStats communityId={community.id} className='mt-1' />
       {membership && canSeeMembers(membership) && (
         <Button
           variant='outline'

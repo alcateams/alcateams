@@ -96,6 +96,27 @@ export type CommunityPreviewStats = {
   lastMessageAt: string | null
 }
 
+/** Periods of the "statistiques avancées" histogram. */
+export type ActivityPeriod = '30d' | '3m' | '12m'
+
+/** Width of one histogram bar: a day for 30 days, a month for 3 or 12 months. */
+export type ActivityGranularity = 'day' | 'month'
+
+/** One histogram bar: `date` is `YYYY-MM-DD` for a day, `YYYY-MM` for a month. */
+export type ActivityPoint = {
+  date: string
+  count: number
+}
+
+/** A community's message count over a period, one point per day or month, oldest first. */
+export type CommunityActivityHistory = {
+  period: ActivityPeriod
+  granularity: ActivityGranularity
+  points: ActivityPoint[]
+  /** Sum of the points' counts. */
+  total: number
+}
+
 export type CommunitySearchResult = Community & {
   stats: CommunityPreviewStats
   /** Whether the current user awaits a decision on their request to join it. */
