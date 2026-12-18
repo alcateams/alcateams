@@ -1,9 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { NotCommunityMemberError, SubGroupNotFoundError } from "../../domain/community.errors";
+import { MessageSearchUnavailableError } from "../../provider/message-search.errors";
+import type { FaqSearchHit } from "../../provider/faq-search.port";
 import type { MessageSearchHit } from "../../provider/message-search.port";
 import {
   makeCommunity,
   makeCommunityRepository,
+  makeFaqSearch,
   makeMessageSearch,
 } from "../../testing/test-doubles";
 import { SearchMessagesUseCase } from "./search-messages.use-case";
@@ -17,7 +20,16 @@ const hit = (overrides: Partial<MessageSearchHit> = {}): MessageSearchHit => ({
   authorId: "u2",
   authorPseudo: "bob",
   createdAt: new Date("2026-10-23T10:00:00Z"),
+  pinned: false,
   snippet: [{ text: "ouverture", highlighted: true }],
+  ...overrides,
+});
+
+const faqHit = (overrides: Partial<FaqSearchHit> = {}): FaqSearchHit => ({
+  id: "f1",
+  communityId: "community-1",
+  question: [{ text: "Ouverture ?", highlighted: true }],
+  answer: [{ text: "Jouez e4.", highlighted: false }],
   ...overrides,
 });
 
@@ -28,7 +40,8 @@ const setup = () => {
   communities.listForUser.mockResolvedValue([chess, go]);
   communities.findById.mockResolvedValue(chess);
   const search = makeMessageSearch();
-  return { communities, search, useCase: new SearchMessagesUseCase(communities, search) };
+  const faq = makeFaqSearch();
+  return { communities, search, faq, useCase: new SearchMessagesUseCase(communities, search, faq) };
 };
 
 describe("SearchMessagesUseCase", () => {
@@ -96,5 +109,58 @@ describe("SearchMessagesUseCase", () => {
     await expect(
       useCase.execute({ ...input, communityId: "community-1", subGroupId: "elsewhere" }),
     ).rejects.toThrow(SubGroupNotFoundError);
+  });
+
+  it("puts the matching FAQ entries of the user's communities first, on the first page", async () => {
+    const { faq, useCase } = setup();
+    faq.search.mockResolvedValue([faqHit(), faqHit({ id: "f2", communityId: "left" })]);
+
+    const page = await useCase.execute(input);
+
+    expect(faq.search).toHaveBeenCalledWith({
+      query: "ouverture",
+      communityIds: ["community-1", "community-2"],
+      limit: 3,
+    });
+    expect(page.faq.map((entry) => [entry.id, entry.communityName])).toEqual([
+      ["f1", "Chess club"],
+    ]);
+  });
+
+  it("skips the FAQ on later pages and when a channel is selected", async () => {
+    const { faq, useCase } = setup();
+
+    const later = await useCase.execute({ ...input, offset: 2 });
+    const channel = await useCase.execute({
+      ...input,
+      communityId: "community-1",
+      subGroupId: "sub-1",
+    });
+
+    expect(faq.search).not.toHaveBeenCalled();
+    expect(later.faq).toEqual([]);
+    expect(channel.faq).toEqual([]);
+  });
+
+  it("still returns the messages when the FAQ search fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { search, faq, useCase } = setup();
+    search.search.mockResolvedValue({ hits: [hit()], total: 1 });
+    faq.search.mockRejectedValue(new Error("down"));
+
+    const page = await useCase.execute(input);
+
+    expect(page.faq).toEqual([]);
+    expect(page.results).toHaveLength(1);
+  });
+
+  it("does not log again an engine outage the adapter already reported", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { faq, useCase } = setup();
+    faq.search.mockRejectedValue(new MessageSearchUnavailableError());
+
+    await useCase.execute(input);
+
+    expect(logged).not.toHaveBeenCalled();
   });
 });

@@ -7,13 +7,14 @@ import {
   SubGroupNotFoundError,
 } from "../../domain/community.errors";
 import { MessageSearchUnavailableError } from "../../provider/message-search.errors";
-import { createMessageSearch } from "../../provider/search-engine";
+import { createFaqSearch, createMessageSearch } from "../../provider/search-engine";
 import { searchMessagesDto } from "./search-messages.request.dto";
 import { SearchMessagesUseCase } from "./search-messages.use-case";
 
 const searchMessagesUseCase = new SearchMessagesUseCase(
   new CommunityRepository(),
   createMessageSearch(),
+  createFaqSearch(),
 );
 
 export const searchMessagesHandler = async (req: Request, res: Response) => {

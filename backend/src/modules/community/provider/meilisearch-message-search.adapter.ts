@@ -11,13 +11,13 @@ import type {
 } from "./message-search.port";
 
 // Private-use characters: they can't be confused with markup, and the client never sees them.
-const HIGHLIGHT_START = "\uE000";
-const HIGHLIGHT_END = "\uE001";
+export const HIGHLIGHT_START = "\uE000";
+export const HIGHLIGHT_END = "\uE001";
 /** Words kept around the matches in a snippet. */
-const SNIPPET_WORDS = 30;
+export const SNIPPET_WORDS = 30;
 
 interface SearchResponse {
-  hits: (MessageDocument & { _formatted?: { text?: string } })[];
+  hits: (Omit<MessageDocument, "pinnedAt"> & { pinnedAt?: number | null; _formatted?: { text?: string } })[];
   estimatedTotalHits?: number;
 }
 
@@ -79,6 +79,8 @@ export class MeilisearchMessageSearch implements MessageSearchPort {
         authorId: hit.authorId,
         authorPseudo: hit.authorPseudo,
         createdAt: new Date(hit.createdAt),
+        // Documents indexed before pinning was searchable have no `pinnedAt`.
+        pinned: hit.pinnedAt != null,
         snippet: toSnippet(hit._formatted?.text ?? hit.text),
       })),
       total: response.estimatedTotalHits ?? response.hits.length,
