@@ -13,6 +13,8 @@ import { ActivityHistogram } from './activity-histogram'
 
 type CommunityAdvancedStatsProps = {
   communityId: string
+  /** Unfold it from the start, where the user came to see the stats (the community's stats tab). */
+  defaultOpen?: boolean
   className?: string
 }
 
@@ -23,9 +25,10 @@ type CommunityAdvancedStatsProps = {
  */
 export function CommunityAdvancedStats({
   communityId,
+  defaultOpen = false,
   className,
 }: CommunityAdvancedStatsProps) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(defaultOpen)
   const [period, setPeriod] = useState<ActivityPeriod>('30d')
   const activity = useCommunityActivity(communityId, period, open)
 

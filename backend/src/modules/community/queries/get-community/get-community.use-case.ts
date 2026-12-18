@@ -6,8 +6,11 @@ import {
 } from "../../domain/community.errors";
 import { GENERAL_CHANNEL, isReservedSubGroupName } from "../../domain/general-channel";
 import type { CommunityRepositoryPort } from "../../database/community.repository.port";
+import type { MessageRepositoryPort } from "../../database/message.repository.port";
+import type { CommunityActivityStats } from "../../domain/community.types";
 import type { CommunityProviderPort } from "../../provider/community-provider.port";
 import type { BubbleMembershipSync } from "../../services/bubble-membership";
+import { EMPTY_ACTIVITY_STATS, loadActivityStats } from "../../services/community-activity-stats";
 import { type CommunityAccess, loadCommunityForMember } from "../../services/community-access";
 
 interface GetCommunityInput {
@@ -15,9 +18,10 @@ interface GetCommunityInput {
   userId: string;
 }
 
-/** A community opened by one of its members, with what its page header shows. */
+/** A community opened by one of its members, with what its page header and stats tab show. */
 export interface CommunityView extends CommunityAccess {
   memberCount: number;
+  stats: CommunityActivityStats;
 }
 
 export class GetCommunityUseCase {
@@ -26,6 +30,7 @@ export class GetCommunityUseCase {
     private readonly communityProvider: CommunityProviderPort,
     private readonly adminSession: AdminSessionPort,
     private readonly bubbleMembership: Pick<BubbleMembershipSync, "addMembers">,
+    private readonly messageRepository: Pick<MessageRepositoryPort, "getActivity">,
   ) {}
 
   /** Opens a community for one of its members, including membership details for its channels. */
@@ -34,14 +39,16 @@ export class GetCommunityUseCase {
   ): Promise<CommunityView & { joinedSubGroupIds: string[] }> {
     const access = await this.openWithGeneral(input);
     // Read after the lazy General creation so the caller's General counts as joined.
-    const [joinedSubGroupIds, memberCounts] = await Promise.all([
+    const [joinedSubGroupIds, stats] = await Promise.all([
       this.communityRepository.listJoinedSubGroupIds(input.communityId, input.userId),
-      this.communityRepository.countMembers([input.communityId]),
+      loadActivityStats(this.communityRepository, this.messageRepository, [input.communityId]),
     ]);
+    const communityStats = stats.get(input.communityId) ?? EMPTY_ACTIVITY_STATS;
     return {
       ...access,
       joinedSubGroupIds,
-      memberCount: memberCounts.get(input.communityId) ?? 0,
+      memberCount: communityStats.memberCount,
+      stats: communityStats,
     };
   }
 

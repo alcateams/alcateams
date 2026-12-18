@@ -3,9 +3,7 @@ import type { CommunityActivityStats } from "../../domain/community.types";
 import type { CommunityRepositoryPort } from "../../database/community.repository.port";
 import type { JoinRequestRepositoryPort } from "../../database/join-request.repository.port";
 import type { MessageRepositoryPort } from "../../database/message.repository.port";
-
-/** Stats cover the last 30 days, except the last message date. */
-const ACTIVITY_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+import { EMPTY_ACTIVITY_STATS, loadActivityStats } from "../../services/community-activity-stats";
 
 export interface CommunitySearchResult {
   community: Community;
@@ -31,30 +29,18 @@ export class SearchCommunitiesUseCase {
     const communities = await this.communityRepository.search(trimmed);
     if (communities.length === 0) return [];
 
-    // One grouped query per repository for all results, rather than two per community.
     const communityIds = communities.map((community) => community.id);
-    const since = new Date(Date.now() - ACTIVITY_WINDOW_MS);
     // Only a private community can be asked to join.
     const privateIds = communities.filter((c) => c.isPrivate).map((c) => c.id);
-    const [memberCounts, activity, pendingRequests] = await Promise.all([
-      this.communityRepository.countMembers(communityIds),
-      this.messageRepository.getActivity(communityIds, since),
+    const [stats, pendingRequests] = await Promise.all([
+      loadActivityStats(this.communityRepository, this.messageRepository, communityIds),
       this.joinRequestRepository.findPendingCommunityIds(userId, privateIds),
     ]);
 
-    return communities.map((community) => {
-      // A community that has never had a message is absent from `activity`.
-      const messages = activity.get(community.id);
-      return {
-        community,
-        stats: {
-          memberCount: memberCounts.get(community.id) ?? 0,
-          activeMemberCount: messages?.activeMemberCount ?? 0,
-          messageCount: messages?.messageCount ?? 0,
-          lastMessageAt: messages?.lastMessageAt ?? null,
-        },
-        hasPendingJoinRequest: pendingRequests.has(community.id),
-      };
-    });
+    return communities.map((community) => ({
+      community,
+      stats: stats.get(community.id) ?? EMPTY_ACTIVITY_STATS,
+      hasPendingJoinRequest: pendingRequests.has(community.id),
+    }));
   }
 }

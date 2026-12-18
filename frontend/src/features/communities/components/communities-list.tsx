@@ -22,6 +22,7 @@ import {
 import { useMyCommunities } from '../api/get-my-communities'
 import { CommunityLeaveDialog } from './community-leave-dialog'
 import { CommunityMembersSheet } from './community-members-sheet'
+import { CommunityPreviewStats } from './community-preview-stats'
 
 // A community's moderators (MODERATOR, COMODERATOR) may see its member list.
 function canSeeMembers(community: Community): boolean {
@@ -109,6 +110,8 @@ export function CommunitiesList() {
                   )
                 })}
               </ul>
+              {/* Key figures at a glance, without opening the community. */}
+              <CommunityPreviewStats stats={community.stats} />
               {canSeeMembers(community) && (
                 <Button
                   variant='outline'

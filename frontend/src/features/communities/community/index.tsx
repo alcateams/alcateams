@@ -1,7 +1,14 @@
 import { useState } from 'react'
 import { AxiosError } from 'axios'
 import { Link, getRouteApi } from '@tanstack/react-router'
-import { ArrowLeft, CircleHelp, MessagesSquare, Pin, Users } from 'lucide-react'
+import {
+  ArrowLeft,
+  ChartColumn,
+  CircleHelp,
+  MessagesSquare,
+  Pin,
+  Users,
+} from 'lucide-react'
 import { formatCount, pluralize } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -14,6 +21,8 @@ import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { useChangeCommunityVisibility } from '../api/change-community-visibility'
 import { useCommunity } from '../api/get-community'
+import { CommunityAdvancedStats } from '../components/community-advanced-stats'
+import { CommunityPreviewStats } from '../components/community-preview-stats'
 import { ChannelList, ChannelSelect } from './components/channel-list'
 import { ChannelThread } from './components/channel-thread'
 import { CommunitySearchForm } from './components/community-search-form'
@@ -115,7 +124,9 @@ export function CommunityPage() {
                 search: {
                   channel: channelId,
                   tab:
-                    value === 'faq' || value === 'knowledge'
+                    value === 'faq' ||
+                    value === 'knowledge' ||
+                    value === 'stats'
                       ? value
                       : undefined,
                 },
@@ -133,6 +144,9 @@ export function CommunityPage() {
               </TabsTrigger>
               <TabsTrigger value='knowledge'>
                 <Pin /> Messages épinglés
+              </TabsTrigger>
+              <TabsTrigger value='stats'>
+                <ChartColumn /> Statistiques
               </TabsTrigger>
             </TabsList>
 
@@ -175,6 +189,20 @@ export function CommunityPage() {
                 onOpenChannel={selectChannel}
                 className='min-h-0 flex-1'
               />
+            </TabsContent>
+
+            <TabsContent value='stats' className='min-h-0 overflow-y-auto'>
+              {/* The same stats as before joining, so members see them without searching for their own community. */}
+              <section className='max-w-xl space-y-3 rounded-md border p-4'>
+                <h3 className='text-sm font-medium'>
+                  Activité de la communauté
+                </h3>
+                <CommunityPreviewStats stats={community.stats} />
+                <CommunityAdvancedStats
+                  communityId={community.id}
+                  defaultOpen
+                />
+              </section>
             </TabsContent>
           </Tabs>
         )}
