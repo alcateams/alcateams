@@ -22,6 +22,24 @@ export const channelMessagesQueryKey = (
 const messagesUrl = (communityId: string, subGroupId: string) =>
   `/api/communities/${communityId}/subgroups/${subGroupId}/messages`
 
+/** Where the image shared in a message is served, to members of the sub-group only. */
+export const messageImageUrl = (
+  communityId: string,
+  subGroupId: string,
+  messageId: string
+) => `${messagesUrl(communityId, subGroupId)}/${messageId}/image`
+
+/** Image formats the API accepts (it checks the bytes themselves too). */
+export const ACCEPTED_IMAGE_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/gif',
+  'image/webp',
+]
+
+/** Mirrors the API's limit. */
+export const MAX_IMAGE_SIZE = 10 * 1024 * 1024
+
 const getMessages = (
   communityId: string,
   subGroupId: string,
@@ -71,6 +89,7 @@ export const useSendMessage = (
         createdAt: new Date().toISOString(),
         pinnedAt: null,
         tags: [],
+        image: null,
       }
       queryClient.setQueryData<InfiniteData<MessagePage>>(queryKey, (data) => {
         const [newest, ...older] = data?.pages ?? []
@@ -102,5 +121,32 @@ export const useSendMessage = (
       )
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey }),
+  })
+}
+
+/**
+ * Shares an image in the channel. The image is stored in Rainbow before the message exists, so
+ * it shows up once the server confirms, rather than optimistically.
+ */
+export const useSendImage = (communityId: string, subGroupId: string) => {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (file: File): Promise<Message> =>
+      api.post(
+        `/api/communities/${communityId}/subgroups/${subGroupId}/images`,
+        file,
+        {
+          headers: {
+            'Content-Type': file.type || 'application/octet-stream',
+            // Headers are ASCII only: the name may hold accents.
+            'X-File-Name': encodeURIComponent(file.name),
+          },
+        }
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: channelMessagesQueryKey(communityId, subGroupId),
+      }),
   })
 }

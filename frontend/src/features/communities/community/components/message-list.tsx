@@ -10,9 +10,12 @@ import { Pin } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { PENDING_MESSAGE_PREFIX } from '../../api/channel-messages'
+import { MessageImage } from './message-image'
 import { MessageTags } from './message-tags'
 
 type MessageListProps = {
+  communityId: string
+  subGroupId: string
   query: UseInfiniteQueryResult<InfiniteData<MessagePage>>
   currentUserId: string | undefined
   /** Opens the pin dialog for a message. */
@@ -39,6 +42,8 @@ function groupByDay(messages: Message[]) {
 }
 
 export function MessageList({
+  communityId,
+  subGroupId,
   query,
   currentUserId,
   onPin,
@@ -98,6 +103,8 @@ export function MessageList({
           {dayMessages.map((message) => (
             <MessageBubble
               key={message.id}
+              communityId={communityId}
+              subGroupId={subGroupId}
               message={message}
               isOwn={message.author.id === currentUserId}
               onPin={onPin}
@@ -127,10 +134,14 @@ export function MessageList({
 }
 
 function MessageBubble({
+  communityId,
+  subGroupId,
   message,
   isOwn,
   onPin,
 }: {
+  communityId: string
+  subGroupId: string
   message: Message
   isOwn: boolean
   onPin: (message: Message) => void
@@ -174,17 +185,27 @@ function MessageBubble({
           </button>
         )}
       </div>
-      <p
-        className={cn(
-          'px-3 py-2 wrap-break-word whitespace-pre-wrap shadow-sm',
-          isOwn
-            ? 'rounded-[16px_16px_0_16px] bg-primary/90 text-primary-foreground'
-            : 'rounded-[16px_16px_16px_0] bg-muted',
-          isPending && 'opacity-60'
-        )}
-      >
-        {message.text}
-      </p>
+      {message.image && (
+        <MessageImage
+          communityId={communityId}
+          subGroupId={subGroupId}
+          messageId={message.id}
+          image={message.image}
+        />
+      )}
+      {message.text && (
+        <p
+          className={cn(
+            'px-3 py-2 wrap-break-word whitespace-pre-wrap shadow-sm',
+            isOwn
+              ? 'rounded-[16px_16px_0_16px] bg-primary/90 text-primary-foreground'
+              : 'rounded-[16px_16px_16px_0] bg-muted',
+            isPending && 'opacity-60'
+          )}
+        >
+          {message.text}
+        </p>
+      )}
       <MessageTags tags={message.tags} className='px-1' />
     </div>
   )

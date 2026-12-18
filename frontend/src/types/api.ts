@@ -138,6 +138,15 @@ export type Message = {
   /** Pinned messages make up the community's knowledge base. */
   pinnedAt: string | null
   tags: MessageTag[]
+  /** An image shared in the message (US-054), loaded with `messageImageUrl`. */
+  image: MessageImage | null
+}
+
+export type MessageImage = {
+  fileName: string
+  mimeType: string
+  /** In bytes. */
+  size: number
 }
 
 /** A pinned message, as listed in the community's knowledge base. */

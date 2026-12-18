@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { usePinMessage } from '../../api/knowledge'
+import { messageText } from '../../message-text'
 
 // Same limits and normalization as the server.
 const MAX_TAGS = 5
@@ -121,7 +122,7 @@ function PinMessageForm({
       </DialogHeader>
 
       <blockquote className='line-clamp-4 border-s-2 ps-3 text-sm whitespace-pre-wrap text-muted-foreground'>
-        {message.text}
+        {messageText(message)}
       </blockquote>
 
       <div className='grid gap-2'>

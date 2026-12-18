@@ -4,7 +4,11 @@ import { Hash, MessagesSquare } from 'lucide-react'
 import { handleServerError } from '@/lib/handle-server-error'
 import { Button } from '@/components/ui/button'
 import { useCurrentUser } from '@/features/auth/api/current-user'
-import { useChannelMessages, useSendMessage } from '../../api/channel-messages'
+import {
+  useChannelMessages,
+  useSendImage,
+  useSendMessage,
+} from '../../api/channel-messages'
 import { useJoinSubGroup } from '../../api/join-subgroup'
 import { countTags, useKnowledge } from '../../api/knowledge'
 import { MessageComposer } from './message-composer'
@@ -53,6 +57,7 @@ function JoinedThread({ communityId, channel }: ChannelThreadProps) {
   const { data: currentUser } = useCurrentUser()
   const messages = useChannelMessages(communityId, channel.id)
   const sendMessage = useSendMessage(communityId, channel.id, currentUser)
+  const sendImage = useSendImage(communityId, channel.id)
   const { data: knowledge = [] } = useKnowledge(communityId)
   const [pinning, setPinning] = useState<Message | null>(null)
   const Icon = channel.kind === 'GENERAL' ? MessagesSquare : Hash
@@ -66,6 +71,10 @@ function JoinedThread({ communityId, channel }: ChannelThreadProps) {
       handleServerError(error)
       restore()
     }
+  }
+
+  const handleSendImage = (file: File) => {
+    sendImage.mutate(file, { onError: handleServerError })
   }
 
   return (
@@ -86,6 +95,8 @@ function JoinedThread({ communityId, channel }: ChannelThreadProps) {
       />
 
       <MessageList
+        communityId={communityId}
+        subGroupId={channel.id}
         query={messages}
         currentUserId={currentUser?.id}
         onPin={setPinning}
@@ -95,6 +106,8 @@ function JoinedThread({ communityId, channel }: ChannelThreadProps) {
       <MessageComposer
         channelName={channel.name}
         onSend={handleSend}
+        onSendImage={handleSendImage}
+        isSendingImage={sendImage.isPending}
         className='flex-none p-4 pt-2'
       />
 
