@@ -10,6 +10,8 @@ import {
 type RainbowData<T> = { data: T };
 
 const S2S_CONNECTIONS_ENDPOINT = "/api/rainbow/ucs/v1.0/connections";
+// Where Rainbow serves stored files (US-053); attachments point there.
+const FILE_SERVER_FILES = "/api/rainbow/fileserver/v1.0/files";
 
 /**
  * Sends bubble messages through Rainbow's server-to-server (S2S) REST API, the only REST route
@@ -54,15 +56,61 @@ export class RainbowMessagingProvider implements MessagingProviderPort {
         `/api/rainbow/enduser/v1.0/users/${encodeURIComponent(userId)}/conversations`,
         { peerId: message.bubbleId, type: "room", mute: false },
       );
-      return await this.requestId(
+      return await this.postMessage(
         userToken,
-        "send",
-        "POST",
         `${S2S_CONNECTIONS_ENDPOINT}/${connectionId}/conversations/${conversationId}/messages`,
-        { message: { body: message.text, lang: "fr" } },
+        message,
       );
     } finally {
       await this.closeConnection(userToken, connectionId);
+    }
+  }
+
+  /**
+   * Posts the message. An attachment (US-053) goes in `message.attachment`, the S2S API's
+   * counterpart of the XMPP `oob` element that makes Rainbow clients show a downloadable file
+   * card; the file is already stored and shared with the bubble. Should Rainbow reject the
+   * attachment (a 4xx), the message is sent again as text naming the file, so it still arrives.
+   */
+  private async postMessage(
+    userToken: string,
+    path: string,
+    message: OutgoingMessage,
+  ): Promise<string> {
+    const { attachment } = message;
+    if (!attachment) {
+      return this.requestId(userToken, "send", "POST", path, {
+        message: { body: message.text, lang: "fr" },
+      });
+    }
+
+    try {
+      return await this.requestId(userToken, "send with attachment", "POST", path, {
+        message: {
+          // Like Rainbow's own clients, a file sent alone carries its name as body.
+          body: message.text || attachment.name,
+          lang: "fr",
+          attachment: {
+            url: `${rainbowConfig.host}${FILE_SERVER_FILES}/${encodeURIComponent(attachment.fileId)}`,
+            mime: attachment.mimeType,
+            filename: attachment.name,
+            size: attachment.size,
+          },
+        },
+      });
+    } catch (error) {
+      const rejected =
+        error instanceof MessageDeliveryFailedError &&
+        error.status !== undefined &&
+        error.status >= 400 &&
+        error.status < 500;
+      if (!rejected) throw error;
+
+      console.error("[rainbow-messaging] pièce jointe refusée, envoi du message en texte :", error);
+      const fileLine = `📎 ${attachment.name}`;
+      return this.requestId(userToken, "send", "POST", path, {
+        message: { body: message.text ? `${message.text}\n${fileLine}` : fileLine, lang: "fr" },
+      });
     }
   }
 
@@ -104,7 +152,11 @@ export class RainbowMessagingProvider implements MessagingProviderPort {
     });
 
     if (!response.ok) {
-      throw new MessageDeliveryFailedError(step, await readRainbowErrorMessage(response));
+      throw new MessageDeliveryFailedError(
+        step,
+        await readRainbowErrorMessage(response),
+        response.status,
+      );
     }
 
     const json = (await response.json().catch(() => null)) as RainbowData<T> | null;

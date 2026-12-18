@@ -10,6 +10,7 @@ import {
   makeAdminSession,
   makeCommunityProvider as makeProvider,
   makeCommunityRepository as makeRepository,
+  makeThemeClassifier,
 } from "../../testing/test-doubles";
 import { CreateCommunityUseCase } from "./create-community.use-case";
 
@@ -39,6 +40,7 @@ describe("CreateCommunityUseCase", () => {
       repository,
       provider,
       makeAdminSession(),
+      makeThemeClassifier(),
     ).execute(input);
 
     expect(provider.createBubble).toHaveBeenCalledTimes(3);
@@ -51,6 +53,29 @@ describe("CreateCommunityUseCase", () => {
     ]);
   });
 
+  it("classifies the community and its thematic sub-groups, leaving the general channel unclassified", async () => {
+    const classifier = makeThemeClassifier("jeux");
+
+    const community = await new CreateCommunityUseCase(
+      makeRepository(),
+      makeProvider(),
+      makeAdminSession(),
+      classifier,
+    ).execute(input);
+
+    expect(classifier.classify.mock.calls.map(([text]) => text)).toEqual([
+      "Chess club : All about chess",
+      "Chess club — Openings : Theory",
+      "Chess club — Endgames : Practice",
+    ]);
+    expect(community.themeId).toBe("jeux");
+    expect(community.subGroups.map((s) => [s.kind, s.themeId])).toEqual([
+      ["GENERAL", null],
+      ["THEMATIC", "jeux"],
+      ["THEMATIC", "jeux"],
+    ]);
+  });
+
   it("persists the selected private visibility", async () => {
     const repository = makeRepository();
 
@@ -58,6 +83,7 @@ describe("CreateCommunityUseCase", () => {
       repository,
       makeProvider(),
       makeAdminSession(),
+      makeThemeClassifier(),
     ).execute({ ...input, isPrivate: true });
 
     expect(community.isPrivate).toBe(true);
@@ -67,7 +93,12 @@ describe("CreateCommunityUseCase", () => {
   it("makes the admin a moderator of every bubble, with the creator's token", async () => {
     const provider = makeProvider();
 
-    await new CreateCommunityUseCase(makeRepository(), provider, makeAdminSession()).execute(input);
+    await new CreateCommunityUseCase(
+      makeRepository(),
+      provider,
+      makeAdminSession(),
+      makeThemeClassifier(),
+    ).execute(input);
 
     expect(provider.addMember.mock.calls).toEqual(
       ["bubble-1", "bubble-2", "bubble-3"].map((bubbleId) => [
@@ -87,7 +118,12 @@ describe("CreateCommunityUseCase", () => {
     const repository = makeRepository();
 
     await expect(
-      new CreateCommunityUseCase(repository, provider, makeAdminSession()).execute(input),
+      new CreateCommunityUseCase(
+        repository,
+        provider,
+        makeAdminSession(),
+        makeThemeClassifier(),
+      ).execute(input),
     ).rejects.toThrow(BubbleMemberAdditionFailedError);
     expect(provider.deleteBubble.mock.calls.map(([, bubbleId]) => bubbleId)).toEqual([
       "bubble-1",
@@ -102,7 +138,12 @@ describe("CreateCommunityUseCase", () => {
     repository.findByName.mockResolvedValue({} as Community);
 
     await expect(
-      new CreateCommunityUseCase(repository, provider, makeAdminSession()).execute(input),
+      new CreateCommunityUseCase(
+        repository,
+        provider,
+        makeAdminSession(),
+        makeThemeClassifier(),
+      ).execute(input),
     ).rejects.toThrow(CommunityNameAlreadyTakenError);
     expect(provider.createBubble).not.toHaveBeenCalled();
   });
@@ -115,7 +156,12 @@ describe("CreateCommunityUseCase", () => {
     const repository = makeRepository();
 
     await expect(
-      new CreateCommunityUseCase(repository, provider, makeAdminSession()).execute(input),
+      new CreateCommunityUseCase(
+        repository,
+        provider,
+        makeAdminSession(),
+        makeThemeClassifier(),
+      ).execute(input),
     ).rejects.toThrow(BubbleCreationFailedError);
     expect(provider.deleteBubble).toHaveBeenCalledTimes(1);
     expect(provider.deleteBubble).toHaveBeenCalledWith("token", "bubble-1");
@@ -129,7 +175,12 @@ describe("CreateCommunityUseCase", () => {
     repository.save.mockRejectedValue(saveError);
 
     await expect(
-      new CreateCommunityUseCase(repository, provider, makeAdminSession()).execute(input),
+      new CreateCommunityUseCase(
+        repository,
+        provider,
+        makeAdminSession(),
+        makeThemeClassifier(),
+      ).execute(input),
     ).rejects.toBe(saveError);
     expect(provider.deleteBubble).toHaveBeenCalledTimes(3);
   });
@@ -142,7 +193,12 @@ describe("CreateCommunityUseCase", () => {
     repository.save.mockRejectedValue(saveError);
 
     await expect(
-      new CreateCommunityUseCase(repository, provider, makeAdminSession()).execute(input),
+      new CreateCommunityUseCase(
+        repository,
+        provider,
+        makeAdminSession(),
+        makeThemeClassifier(),
+      ).execute(input),
     ).rejects.toBe(saveError);
     expect(console.error).toHaveBeenCalledTimes(3);
     expect(console.error).toHaveBeenCalledWith(
@@ -152,9 +208,12 @@ describe("CreateCommunityUseCase", () => {
   });
 
   it("logs the created bubble ids before persisting", async () => {
-    await new CreateCommunityUseCase(makeRepository(), makeProvider(), makeAdminSession()).execute(
-      input,
-    );
+    await new CreateCommunityUseCase(
+      makeRepository(),
+      makeProvider(),
+      makeAdminSession(),
+      makeThemeClassifier(),
+    ).execute(input);
 
     expect(console.info).toHaveBeenCalledWith(expect.any(String), [
       "bubble-1",

@@ -3,7 +3,7 @@
 To install dependencies:
 
 ```bash
-npm install
+pnpm install
 ```
 
 To configure the environment (then fill in the Rainbow variables):
@@ -15,25 +15,25 @@ cp .env.example .env
 To start the local database (PostgreSQL on port 5432, pgAdmin on http://localhost:5050):
 
 ```bash
-npm run docker:env
+pnpm docker:env
 ```
 
 To apply migrations:
 
 ```bash
-npx prisma migrate dev
+pnpm exec prisma migrate dev
 ```
 
 To run:
 
 ```bash
-npm run dev
+pnpm dev
 ```
 
 To run the unit tests (no database needed):
 
 ```bash
-npm test
+pnpm test
 ```
 
 To run the integration tests, which run the SQL queries against a throwaway PostgreSQL started by
@@ -41,5 +41,5 @@ To run the integration tests, which run the SQL queries against a throwaway Post
 as Fedora, the setup enables `TESTCONTAINERS_RYUK_PRIVILEGED` by itself):
 
 ```bash
-npm run test:integration
+pnpm test:integration
 ```

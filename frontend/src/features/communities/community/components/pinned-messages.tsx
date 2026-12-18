@@ -6,6 +6,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
+import { messageText } from '../../message-text'
 import { MessageTags } from './message-tags'
 
 type PinnedMessagesProps = {
@@ -38,7 +39,7 @@ export function PinnedMessages({ entries, onEdit }: PinnedMessagesProps) {
                   {entry.author.pseudo}
                 </span>
                 <span className='line-clamp-2 whitespace-pre-wrap'>
-                  {entry.text}
+                  {messageText(entry)}
                 </span>
                 <MessageTags tags={entry.tags} />
               </button>

@@ -1,5 +1,6 @@
 import type { Community } from "./domain/community.entity";
 import type { FaqEntryProps } from "./domain/faq.types";
+import { findTheme } from "./domain/themes";
 import type {
   CommunityActivityStats,
   CommunityMemberDetails,
@@ -20,7 +21,14 @@ export interface SubGroupResponse {
   id: string;
   name: string;
   theme: string;
+  /** Category assigned automatically from `THEMES`; `null` when unclassified. */
+  category: ThemeResponse | null;
   kind: SubGroupKind;
+}
+
+export interface ThemeResponse {
+  id: string;
+  label: string;
 }
 
 export interface CommunityResponse {
@@ -28,6 +36,7 @@ export interface CommunityResponse {
   name: string;
   description: string;
   isPrivate: boolean;
+  category: ThemeResponse | null;
   subGroups: SubGroupResponse[];
 }
 
@@ -82,6 +91,14 @@ export interface JoinRequestResponse {
   requestedAt: string;
 }
 
+/** A message's attached file; downloaded through the message's `/attachment` route. */
+export interface AttachmentResponse {
+  name: string;
+  /** In bytes. */
+  size: number;
+  mimeType: string;
+}
+
 export interface MessageResponse {
   id: string;
   text: string;
@@ -89,6 +106,7 @@ export interface MessageResponse {
   createdAt: string;
   pinnedAt: string | null;
   tags: MessageTag[];
+  attachment: AttachmentResponse | null;
 }
 
 export interface KnowledgeEntryResponse extends MessageResponse {
@@ -96,7 +114,13 @@ export interface KnowledgeEntryResponse extends MessageResponse {
 }
 
 export function toSubGroupResponse(subGroup: SubGroupProps): SubGroupResponse {
-  return { id: subGroup.id, name: subGroup.name, theme: subGroup.theme, kind: subGroup.kind };
+  return {
+    id: subGroup.id,
+    name: subGroup.name,
+    theme: subGroup.theme,
+    category: findTheme(subGroup.themeId),
+    kind: subGroup.kind,
+  };
 }
 
 /** Maps a domain community to the shape exposed over the HTTP API (no internal fields leaked). */
@@ -106,6 +130,7 @@ export function toCommunityResponse(community: Community): CommunityResponse {
     name: community.name,
     description: community.description,
     isPrivate: community.isPrivate,
+    category: findTheme(community.themeId),
     subGroups: community.subGroups.map(toSubGroupResponse),
   };
 }
@@ -207,6 +232,14 @@ export function toMessageResponse(message: MessageProps): MessageResponse {
     createdAt: message.createdAt.toISOString(),
     pinnedAt: message.pinnedAt?.toISOString() ?? null,
     tags: message.tags,
+    // The Rainbow file id stays server-side: clients go through the `/attachment` route.
+    attachment: message.attachment
+      ? {
+          name: message.attachment.name,
+          size: message.attachment.size,
+          mimeType: message.attachment.mimeType,
+        }
+      : null,
   };
 }
 

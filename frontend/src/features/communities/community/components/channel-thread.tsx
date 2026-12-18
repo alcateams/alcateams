@@ -4,7 +4,11 @@ import { Hash, MessagesSquare } from 'lucide-react'
 import { handleServerError } from '@/lib/handle-server-error'
 import { Button } from '@/components/ui/button'
 import { useCurrentUser } from '@/features/auth/api/current-user'
-import { useChannelMessages, useSendMessage } from '../../api/channel-messages'
+import {
+  downloadAttachment,
+  useChannelMessages,
+  useSendMessage,
+} from '../../api/channel-messages'
 import { useJoinSubGroup } from '../../api/join-subgroup'
 import { countTags, useKnowledge } from '../../api/knowledge'
 import {
@@ -64,13 +68,23 @@ function JoinedThread({ communityId, channel }: ChannelThreadProps) {
 
   // mutateAsync settles per call, unlike mutate()'s per-call callbacks, which only fire for the
   // latest send.
-  const handleSend = async (text: string, restore: () => void) => {
+  const handleSend = async (
+    text: string,
+    file: File | null,
+    restore: () => void
+  ) => {
     try {
-      await sendMessage.mutateAsync({ text })
+      await sendMessage.mutateAsync({ text, file: file ?? undefined })
     } catch (error) {
       handleServerError(error)
       restore()
     }
+  }
+
+  const handleDownload = (message: Message) => {
+    downloadAttachment(communityId, channel.id, message).catch(
+      handleServerError
+    )
   }
 
   return (
@@ -91,12 +105,15 @@ function JoinedThread({ communityId, channel }: ChannelThreadProps) {
       />
 
       <MessageList
+        communityId={communityId}
+        subGroupId={channel.id}
         query={messages}
         currentUserId={currentUser?.id}
         onPin={setPinning}
         onAuthorClick={(author) =>
           setProfileOf({ userId: author.id, pseudo: author.pseudo })
         }
+        onDownload={handleDownload}
         className='min-h-0 flex-1'
       />
 

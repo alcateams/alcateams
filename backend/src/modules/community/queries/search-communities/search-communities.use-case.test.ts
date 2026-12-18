@@ -95,12 +95,11 @@ describe("SearchCommunitiesUseCase", () => {
     );
   });
 
-  it("does not search nor load stats for a blank term", async () => {
-    const { communities, messages, useCase } = setup();
+  it("lists communities for a blank term", async () => {
+    const { communities, useCase } = setup();
 
-    expect(await useCase.execute("   ", "u1")).toEqual([]);
-    expect(communities.search).not.toHaveBeenCalled();
-    expect(messages.getActivity).not.toHaveBeenCalled();
+    expect(await useCase.execute("   ", "u1")).toHaveLength(2);
+    expect(communities.search).toHaveBeenCalledWith("");
   });
 
   it("does not load stats when nothing matches", async () => {

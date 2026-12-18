@@ -18,10 +18,14 @@ export type AuthResponse = {
 /** `GENERAL` is the community-wide channel, `THEMATIC` a regular sub-group. */
 export type SubGroupKind = 'GENERAL' | 'THEMATIC'
 
+/** Category picked automatically by the backend from its fixed theme list. */
+export type Theme = { id: string; label: string }
+
 export type SubGroup = {
   id: string
   name: string
   theme: string
+  category: Theme | null
   kind: SubGroupKind
 }
 
@@ -32,6 +36,7 @@ export type Community = {
   name: string
   description: string
   isPrivate: boolean
+  category: Theme | null
   subGroups: SubGroup[]
   // Role the current user holds in this community, returned by `GET /communities/me`.
   myRole: CommunityRole
@@ -137,14 +142,24 @@ export type TagSource = 'USER' | 'AI'
 
 export type MessageTag = { name: string; source: TagSource }
 
+/** A file attached to a message (US-053), downloaded through its message's `/attachment` route. */
+export type MessageAttachment = {
+  name: string
+  /** In bytes. */
+  size: number
+  mimeType: string
+}
+
 export type Message = {
   id: string
+  /** May be empty when the message only carries an attachment. */
   text: string
   author: { id: string; pseudo: string }
   createdAt: string
   /** Pinned messages make up the community's knowledge base. */
   pinnedAt: string | null
   tags: MessageTag[]
+  attachment: MessageAttachment | null
 }
 
 /** A pinned message, as listed in the community's knowledge base. */
