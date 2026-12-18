@@ -3,18 +3,23 @@ import type {
   CommunityWithRole,
 } from "../../database/community.repository.port";
 import type { JoinRequestRepositoryPort } from "../../database/join-request.repository.port";
-import { MODERATION_ROLES } from "../../domain/community.types";
+import type { MessageRepositoryPort } from "../../database/message.repository.port";
+import { MODERATION_ROLES, type CommunityActivityStats } from "../../domain/community.types";
+import { EMPTY_ACTIVITY_STATS, loadActivityStats } from "../../services/community-activity-stats";
 
-/** One of the user's communities, with their role and the requests awaiting their decision. */
+/** One of the user's communities, with their role, its recent activity and the requests awaiting their decision. */
 export interface MyCommunity extends CommunityWithRole {
   /** Pending join requests; always 0 where the user isn't a moderator, as they can't decide. */
   pendingJoinRequestCount: number;
+  /** Shown on the community's card, so the user sees its activity without opening it. */
+  stats: CommunityActivityStats;
 }
 
 export class ListMyCommunitiesUseCase {
   constructor(
     private readonly communityRepository: CommunityRepositoryPort,
     private readonly joinRequestRepository: JoinRequestRepositoryPort,
+    private readonly messageRepository: MessageRepositoryPort,
   ) {}
 
   // Token validation happens upstream in the `requireAuth` middleware; this use case lists the
@@ -25,11 +30,19 @@ export class ListMyCommunitiesUseCase {
     const moderatedIds = communities
       .filter((entry) => MODERATION_ROLES.includes(entry.myRole))
       .map((entry) => entry.community.id);
-    const pendingCounts = await this.joinRequestRepository.countPending(moderatedIds);
+    const [pendingCounts, stats] = await Promise.all([
+      this.joinRequestRepository.countPending(moderatedIds),
+      loadActivityStats(
+        this.communityRepository,
+        this.messageRepository,
+        communities.map((entry) => entry.community.id),
+      ),
+    ]);
 
     return communities.map((entry) => ({
       ...entry,
       pendingJoinRequestCount: pendingCounts.get(entry.community.id) ?? 0,
+      stats: stats.get(entry.community.id) ?? EMPTY_ACTIVITY_STATS,
     }));
   }
 }

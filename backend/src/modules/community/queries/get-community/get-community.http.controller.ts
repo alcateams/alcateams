@@ -2,6 +2,7 @@ import { type Request, type Response } from "express";
 import { RainbowIdentityProvider } from "../../../auth/rainbow-identity-provider.adapter";
 import { toCommunityDetailsResponse } from "../../community.response";
 import { CommunityRepository } from "../../database/community.repository";
+import { MessageRepository } from "../../database/message.repository";
 import { CommunityNotFoundError, NotCommunityMemberError } from "../../domain/community.errors";
 import { RainbowCommunityProvider } from "../../provider/rainbow-community-provider.adapter";
 import { BubbleMembershipSync } from "../../services/bubble-membership";
@@ -14,6 +15,7 @@ const getCommunityUseCase = new GetCommunityUseCase(
   communityProvider,
   adminSession,
   new BubbleMembershipSync(communityProvider, adminSession),
+  new MessageRepository(),
 );
 
 export const getCommunityHandler = async (req: Request, res: Response) => {
@@ -27,13 +29,11 @@ export const getCommunityHandler = async (req: Request, res: Response) => {
   const communityId = typeof req.params.id === "string" ? req.params.id : "";
 
   try {
-    const { community, role, joinedSubGroupIds, memberCount } = await getCommunityUseCase.execute({
-      communityId,
-      userId: identityId,
-    });
+    const { community, role, joinedSubGroupIds, memberCount, stats } =
+      await getCommunityUseCase.execute({ communityId, userId: identityId });
     res
       .status(200)
-      .json(toCommunityDetailsResponse(community, role, joinedSubGroupIds, memberCount));
+      .json(toCommunityDetailsResponse(community, role, joinedSubGroupIds, memberCount, stats));
   } catch (error) {
     if (error instanceof CommunityNotFoundError) {
       res.status(404).json({ error: error.message });

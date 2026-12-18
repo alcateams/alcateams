@@ -10,6 +10,7 @@ import {
   makeCommunity,
   makeCommunityProvider,
   makeCommunityRepository,
+  makeMessageRepository,
 } from "../../testing/test-doubles";
 import { GetCommunityUseCase } from "./get-community.use-case";
 
@@ -20,8 +21,9 @@ const setup = (community = makeCommunity()) => {
   repository.findById.mockResolvedValue(community);
   const provider = makeCommunityProvider();
   const sync = { addMembers: vi.fn(async () => {}) };
-  const useCase = new GetCommunityUseCase(repository, provider, makeAdminSession(), sync);
-  return { repository, provider, sync, useCase };
+  const messages = makeMessageRepository();
+  const useCase = new GetCommunityUseCase(repository, provider, makeAdminSession(), sync, messages);
+  return { repository, provider, sync, messages, useCase };
 };
 
 describe("GetCommunityUseCase", () => {
@@ -75,12 +77,33 @@ describe("GetCommunityUseCase", () => {
     expect(repository.countMembers).toHaveBeenCalledWith(["community-1"]);
   });
 
+  it("returns the activity stats of the community", async () => {
+    const lastMessageAt = new Date("2026-12-03T09:00:00Z");
+    const { repository, messages, useCase } = setup();
+    repository.findMemberRole.mockResolvedValue("MEMBER");
+    repository.countMembers.mockResolvedValue(new Map([["community-1", 24]]));
+    messages.getActivity.mockResolvedValue(
+      new Map([["community-1", { messageCount: 142, activeMemberCount: 8, lastMessageAt }]]),
+    );
+
+    const { stats } = await useCase.execute(input);
+
+    expect(stats).toEqual({
+      memberCount: 24,
+      activeMemberCount: 8,
+      messageCount: 142,
+      lastMessageAt,
+    });
+    expect(messages.getActivity).toHaveBeenCalledWith(["community-1"], expect.any(Date));
+  });
+
   it("does not count the members for a non-member", async () => {
-    const { repository, useCase } = setup();
+    const { repository, messages, useCase } = setup();
     repository.findMemberRole.mockResolvedValue(null);
 
     await expect(useCase.execute(input)).rejects.toThrow(NotCommunityMemberError);
     expect(repository.countMembers).not.toHaveBeenCalled();
+    expect(messages.getActivity).not.toHaveBeenCalled();
   });
 
   it("rejects an unknown community", async () => {

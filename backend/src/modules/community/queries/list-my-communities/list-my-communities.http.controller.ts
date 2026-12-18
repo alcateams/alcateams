@@ -2,11 +2,13 @@ import { type Request, type Response } from "express";
 import { ListMyCommunitiesUseCase } from "./list-my-communities.use-case";
 import { CommunityRepository } from "../../database/community.repository";
 import { JoinRequestRepository } from "../../database/join-request.repository";
+import { MessageRepository } from "../../database/message.repository";
 import { toCommunityWithRoleResponse } from "../../community.response";
 
 const listMyCommunitiesUseCase = new ListMyCommunitiesUseCase(
   new CommunityRepository(),
   new JoinRequestRepository(),
+  new MessageRepository(),
 );
 
 export const listMyCommunitiesHandler = async (req: Request, res: Response) => {

@@ -2,6 +2,7 @@ import type { Community } from "./domain/community.entity";
 import type { FaqEntryProps } from "./domain/faq.types";
 import { findTheme } from "./domain/themes";
 import type {
+  CommunityActivityStats,
   CommunityMemberDetails,
   CommunityMemberProfile,
   CommunityRole,
@@ -43,6 +44,7 @@ export interface CommunityWithRoleResponse extends CommunityResponse {
   myRole: CommunityRole;
   /** Pending join requests, only counted for the communities the caller moderates. */
   pendingJoinRequestCount: number;
+  stats: CommunityActivityStatsResponse;
 }
 
 export interface CommunityMemberResponse {
@@ -61,18 +63,19 @@ export interface CommunityMemberProfileResponse extends Omit<CommunityMemberResp
   warningCount: number | null;
 }
 
-export interface CommunityDetailsResponse extends CommunityResponse {
-  subGroups: (SubGroupResponse & { joined: boolean })[];
-  /** The caller's role in the community. */
-  role: CommunityRole;
-  memberCount: number;
-}
-
 export interface CommunityActivityStatsResponse {
   memberCount: number;
   activeMemberCount: number;
   messageCount: number;
   lastMessageAt: string | null;
+}
+
+export interface CommunityDetailsResponse extends CommunityResponse {
+  subGroups: (SubGroupResponse & { joined: boolean })[];
+  /** The caller's role in the community. */
+  role: CommunityRole;
+  memberCount: number;
+  stats: CommunityActivityStatsResponse;
 }
 
 export interface CommunitySearchResultResponse extends CommunityResponse {
@@ -132,12 +135,24 @@ export function toCommunityResponse(community: Community): CommunityResponse {
   };
 }
 
+export function toCommunityActivityStatsResponse(
+  stats: CommunityActivityStats,
+): CommunityActivityStatsResponse {
+  return {
+    memberCount: stats.memberCount,
+    activeMemberCount: stats.activeMemberCount,
+    messageCount: stats.messageCount,
+    lastMessageAt: stats.lastMessageAt?.toISOString() ?? null,
+  };
+}
+
 /** Maps a community the caller belongs to, exposing the role the caller holds in it. */
 export function toCommunityWithRoleResponse(entry: MyCommunity): CommunityWithRoleResponse {
   return {
     ...toCommunityResponse(entry.community),
     myRole: entry.myRole,
     pendingJoinRequestCount: entry.pendingJoinRequestCount,
+    stats: toCommunityActivityStatsResponse(entry.stats),
   };
 }
 
@@ -173,6 +188,7 @@ export function toCommunityDetailsResponse(
   role: CommunityRole,
   joinedSubGroupIds: string[],
   memberCount: number,
+  stats: CommunityActivityStats,
 ): CommunityDetailsResponse {
   return {
     ...toCommunityResponse(community),
@@ -182,6 +198,7 @@ export function toCommunityDetailsResponse(
     })),
     role,
     memberCount,
+    stats: toCommunityActivityStatsResponse(stats),
   };
 }
 
@@ -193,12 +210,7 @@ export function toCommunitySearchResultResponse({
   return {
     ...toCommunityResponse(community),
     hasPendingJoinRequest,
-    stats: {
-      memberCount: stats.memberCount,
-      activeMemberCount: stats.activeMemberCount,
-      messageCount: stats.messageCount,
-      lastMessageAt: stats.lastMessageAt?.toISOString() ?? null,
-    },
+    stats: toCommunityActivityStatsResponse(stats),
   };
 }
 

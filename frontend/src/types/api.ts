@@ -42,6 +42,8 @@ export type Community = {
   myRole: CommunityRole
   // Requests to join awaiting a decision, returned by `GET /communities/me` (0 for a plain member).
   pendingJoinRequestCount: number
+  // Recent activity, shown without having to open or join the community.
+  stats: CommunityPreviewStats
 }
 
 /** A sub-group as seen by the current user; `joined` is always true for `GENERAL`. */
@@ -91,7 +93,7 @@ export type Notification = {
   createdAt: string
 }
 
-/** A community's activity over the last 30 days, shown before joining it. */
+/** A community's activity over the last 30 days, shown on its card, its page and before joining it. */
 export type CommunityPreviewStats = {
   memberCount: number
   /** Distinct authors over the last 30 days. */
@@ -124,7 +126,6 @@ export type CommunityActivityHistory = {
 }
 
 export type CommunitySearchResult = Community & {
-  stats: CommunityPreviewStats
   /** Whether the current user awaits a decision on their request to join it. */
   hasPendingJoinRequest: boolean
 }
