@@ -19,13 +19,19 @@ export const THEME_INDEX_SETTINGS = {
 // shortcut: guessed threshold, calibrate it with the scores `pnpm search:themes` prints.
 export const MIN_THEME_SCORE = 0.5;
 
+// Classification runs before the bubbles are created: the user creating a community waits on it.
+export const THEME_REQUEST_TIMEOUT_MS = 2_000;
+
 interface SearchResponse {
   hits: { id: string; _rankingScore: number }[];
 }
 
 /** Classifies by semantic similarity against the `themes` index, embedded locally by Meilisearch. */
 export class MeilisearchThemeClassifier implements ThemeClassifierPort {
-  constructor(private readonly config: MeilisearchConfig) {}
+  constructor(
+    private readonly config: MeilisearchConfig,
+    private readonly timeoutMs = THEME_REQUEST_TIMEOUT_MS,
+  ) {}
 
   /** The closest theme and its similarity score, whatever the score. */
   async match(text: string): Promise<{ themeId: string; score: number } | null> {
@@ -42,6 +48,7 @@ export class MeilisearchThemeClassifier implements ThemeClassifierPort {
         showRankingScore: true,
         attributesToRetrieve: ["id"],
       },
+      this.timeoutMs,
     );
     const best = hits[0];
     return best ? { themeId: best.id, score: best._rankingScore } : null;

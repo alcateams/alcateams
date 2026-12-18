@@ -80,7 +80,8 @@ async function main() {
   );
   console.log(`${THEMES.length} thèmes indexés. Seuil actuel : ${MIN_THEME_SCORE}\n`);
 
-  const classifier = new MeilisearchThemeClassifier(config);
+  // The first query loads the model, far slower than the 2 s allowed at community creation.
+  const classifier = new MeilisearchThemeClassifier(config, 30_000);
   const classify = async (text: string) => {
     const best = await classifier.match(text);
     const themeId = best && best.score >= MIN_THEME_SCORE ? best.themeId : null;

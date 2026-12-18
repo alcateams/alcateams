@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   MeilisearchThemeClassifier,
   MIN_THEME_SCORE,
+  THEME_REQUEST_TIMEOUT_MS,
 } from "./meilisearch-theme-classifier.adapter";
 
 const CONFIG = { host: "https://meili.test", apiKey: "key" };
@@ -47,5 +48,24 @@ describe("MeilisearchThemeClassifier", () => {
     stubFetch(Response.json({ message: "index not found" }, { status: 404 }));
 
     expect(await new MeilisearchThemeClassifier(CONFIG).classify("Club d'échecs")).toBeNull();
+  });
+
+  it("gives up after THEME_REQUEST_TIMEOUT_MS by default", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    stubFetch(Response.json({ hits: [] }));
+
+    await new MeilisearchThemeClassifier(CONFIG).classify("Club d'échecs");
+
+    expect(THEME_REQUEST_TIMEOUT_MS).toBe(2_000);
+    expect(timeout).toHaveBeenCalledWith(THEME_REQUEST_TIMEOUT_MS);
+  });
+
+  it("accepts a longer timeout for the setup script", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    stubFetch(Response.json({ hits: [] }));
+
+    await new MeilisearchThemeClassifier(CONFIG, 30_000).match("Club d'échecs");
+
+    expect(timeout).toHaveBeenCalledWith(30_000);
   });
 });
