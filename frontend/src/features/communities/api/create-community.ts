@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { type Community } from '@/types/api'
+import { type CommunityWithoutJoined } from '@/types/api'
 import { api } from '@/lib/api-client'
 import { myCommunitiesQueryKey } from './get-my-communities'
 
@@ -32,12 +32,14 @@ export const createCommunitySchema = z.object({
 
 export type CreateCommunityForm = z.infer<typeof createCommunitySchema>
 
-const createCommunity = (payload: CreateCommunityForm): Promise<Community> => {
+const createCommunity = (
+  payload: CreateCommunityForm
+): Promise<CommunityWithoutJoined> => {
   return api.post('/api/communities', payload)
 }
 
 type UseCreateCommunityOptions = {
-  onSuccess?: (data: Community) => void
+  onSuccess?: (data: CommunityWithoutJoined) => void
 }
 
 export const useCreateCommunity = ({

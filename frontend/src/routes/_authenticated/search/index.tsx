@@ -7,6 +7,12 @@ const messageSearchSchema = z.object({
   // Scope: a community, then optionally one of its channels. All communities otherwise.
   community: z.string().optional().catch(undefined),
   channel: z.string().optional().catch(undefined),
+  tab: z.enum(['messages', 'files']).optional().catch(undefined),
+  // Only used by the files tab.
+  type: z
+    .enum(['image', 'pdf', 'document', 'spreadsheet', 'other'])
+    .optional()
+    .catch(undefined),
   sort: z.enum(['relevance', 'recent']).optional().catch(undefined),
 })
 

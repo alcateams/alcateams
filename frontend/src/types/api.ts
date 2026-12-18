@@ -37,7 +37,7 @@ export type Community = {
   description: string
   isPrivate: boolean
   category: Theme | null
-  subGroups: SubGroup[]
+  subGroups: SubGroupDetails[]
   // Role the current user holds in this community, returned by `GET /communities/me`.
   myRole: CommunityRole
   // Requests to join awaiting a decision, returned by `GET /communities/me` (0 for a plain member).
@@ -48,6 +48,11 @@ export type Community = {
 
 /** A sub-group as seen by the current user; `joined` is always true for `GENERAL`. */
 export type SubGroupDetails = SubGroup & { joined: boolean }
+
+/** A community as returned by endpoints that don't tell which channels the user joined. */
+export type CommunityWithoutJoined = Omit<Community, 'subGroups'> & {
+  subGroups: SubGroup[]
+}
 export type CommunityMember = {
   userId: string
   email: string
@@ -125,7 +130,7 @@ export type CommunityActivityHistory = {
   total: number
 }
 
-export type CommunitySearchResult = Community & {
+export type CommunitySearchResult = CommunityWithoutJoined & {
   /** Whether the current user awaits a decision on their request to join it. */
   hasPendingJoinRequest: boolean
 }
@@ -211,6 +216,36 @@ export type MessageSearchPage = {
   /** Best FAQ matches, only on the first page. */
   faq: FaqSearchResult[]
   results: MessageSearchResult[]
+  /** Estimated by the search engine. */
+  total: number
+  /** Pass as `offset` to load more results, `null` on the last page. */
+  nextOffset: number | null
+}
+
+export type AttachmentCategory =
+  | 'image'
+  | 'pdf'
+  | 'document'
+  | 'spreadsheet'
+  | 'other'
+
+export type FileSearchResult = {
+  /** Id of the message the file is attached to. */
+  id: string
+  file: {
+    name: SnippetPart[]
+    mimeType: string
+    size: number
+    category: AttachmentCategory
+  }
+  author: { id: string; pseudo: string }
+  community: { id: string; name: string }
+  subGroup: { id: string; name: string }
+  createdAt: string
+}
+
+export type FileSearchPage = {
+  results: FileSearchResult[]
   /** Estimated by the search engine. */
   total: number
   /** Pass as `offset` to load more results, `null` on the last page. */

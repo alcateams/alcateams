@@ -82,9 +82,13 @@ function JoinedThread({ communityId, channel }: ChannelThreadProps) {
   }
 
   const handleDownload = (message: Message) => {
-    downloadAttachment(communityId, channel.id, message).catch(
-      handleServerError
-    )
+    if (!message.attachment) return
+    downloadAttachment(
+      communityId,
+      channel.id,
+      message.id,
+      message.attachment
+    ).catch(handleServerError)
   }
 
   return (

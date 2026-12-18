@@ -9,12 +9,12 @@ import {
   type FaqSearchResult,
   type MessageSearchPage,
   type MessageSearchResult,
-  type SnippetPart,
 } from '@/types/api'
 import { fr } from 'date-fns/locale'
 import { ChevronRight, CircleHelp, Pin } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Snippet } from './snippet'
 
 type SearchResultsProps = {
   query: UseInfiniteQueryResult<InfiniteData<MessageSearchPage>>
@@ -154,30 +154,5 @@ function FaqResultItem({ entry }: { entry: FaqSearchResult }) {
       <Snippet parts={entry.question} className='text-sm font-medium' />
       <Snippet parts={entry.answer} />
     </Link>
-  )
-}
-
-function Snippet({
-  parts,
-  className = 'text-sm',
-}: {
-  parts: SnippetPart[]
-  className?: string
-}) {
-  return (
-    <p className={`${className} break-words whitespace-pre-wrap`}>
-      {parts.map((part, index) =>
-        part.highlighted ? (
-          <mark
-            key={index}
-            className='rounded-sm bg-yellow-200 px-0.5 text-foreground dark:bg-yellow-500/40'
-          >
-            {part.text}
-          </mark>
-        ) : (
-          <span key={index}>{part.text}</span>
-        )
-      )}
-    </p>
   )
 }

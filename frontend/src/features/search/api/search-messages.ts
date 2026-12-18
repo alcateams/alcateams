@@ -22,13 +22,16 @@ const searchMessages = (
   })
 }
 
-export const useSearchMessages = (params: MessageSearchParams) => {
+export const useSearchMessages = (
+  params: MessageSearchParams,
+  { enabled }: { enabled: boolean }
+) => {
   return useInfiniteQuery({
     queryKey: ['search', 'messages', params],
     queryFn: ({ pageParam }) => searchMessages(params, pageParam),
     initialPageParam: 0,
     getNextPageParam: (lastPage) => lastPage.nextOffset ?? undefined,
-    enabled: params.q.trim().length > 0,
+    enabled: enabled && params.q.trim().length > 0,
     // Keep showing the previous results while the next query loads, instead of flashing empty.
     placeholderData: (previous) =>
       params.q.trim().length > 0 ? previous : undefined,
