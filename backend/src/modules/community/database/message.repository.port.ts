@@ -1,9 +1,19 @@
+import type { ActivityGranularity } from "../domain/community-activity";
 import type {
   CreateMessageProps,
   MessageProps,
   RainbowSyncStatus,
   TagSource,
 } from "../domain/message.types";
+
+/** Which messages `countByPeriod` counts, and how it groups them. */
+export interface MessageCountQuery {
+  granularity: ActivityGranularity;
+  /** First calendar day counted (`YYYY-MM-DD`), from its midnight in `timeZone`. */
+  from: string;
+  /** IANA time zone whose calendar decides each message's day and month. */
+  timeZone: string;
+}
 
 export interface MessagePage {
   /** Newest first. */
@@ -39,6 +49,12 @@ export interface MessageRepositoryPort {
    * message is absent from the map.
    */
   getActivity(communityIds: string[], since: Date): Promise<Map<string, CommunityMessageActivity>>;
+  /**
+   * Message count of the community, across all its sub-groups, per day (`YYYY-MM-DD`) or month
+   * (`YYYY-MM`) of `query.timeZone`, from `query.from` on. A day or month without messages is
+   * absent from the map.
+   */
+  countByPeriod(communityId: string, query: MessageCountQuery): Promise<Map<string, number>>;
   findById(messageId: string): Promise<MessageProps | null>;
   /**
    * Pins or unpins a message; pinning an already pinned message keeps its original date. Given

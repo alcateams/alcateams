@@ -25,6 +25,7 @@ import {
   MIN_SEARCH_LENGTH,
   useSearchCommunities,
 } from '../api/search-communities'
+import { CommunityAdvancedStats } from './community-advanced-stats'
 import { CommunityPreviewStats } from './community-preview-stats'
 
 type CommunityJoinDialogProps = {
@@ -227,6 +228,7 @@ function CommunityResult({
         )}
       </div>
       <CommunityPreviewStats stats={community.stats} className='mt-3' />
+      <CommunityAdvancedStats communityId={community.id} className='mt-1' />
     </div>
   )
 }

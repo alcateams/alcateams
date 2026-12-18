@@ -9,6 +9,7 @@ import {
 } from "../domain/message.types";
 import type {
   CommunityMessageActivity,
+  MessageCountQuery,
   MessagePage,
   MessageRepositoryPort,
 } from "./message.repository.port";
@@ -31,6 +32,15 @@ interface ActivityRow {
   activeMemberCount: bigint;
   lastMessageAt: Date | null;
 }
+
+/** Raw row of the per-period count query. */
+interface PeriodCountRow {
+  bucket: string;
+  count: bigint;
+}
+
+/** `to_char` pattern matching the keys of `activityBuckets`. */
+const BUCKET_FORMAT = { day: "YYYY-MM-DD", month: "YYYY-MM" } as const;
 
 function toProps(record: MessageRecord): MessageProps {
   return {
@@ -178,5 +188,29 @@ export class MessageRepository implements MessageRepositoryPort {
         },
       ]),
     );
+  }
+
+  async countByPeriod(communityId: string, query: MessageCountQuery): Promise<Map<string, number>> {
+    // `createdAt` is a `timestamp` holding UTC: `AT TIME ZONE 'UTC'` makes it a `timestamptz`,
+    // then `AT TIME ZONE <zone>` gives the wall-clock time in that zone, whose day or month is
+    // the message's bucket. The lower bound goes the other way, from the zone's midnight back to
+    // a UTC `timestamp`, so the comparison stays on the raw column. Values are bound as query
+    // parameters, never interpolated; `GROUP BY 1` groups on the selected expression itself.
+    const rows = await database.$queryRaw<PeriodCountRow[]>`
+      SELECT to_char(
+               date_trunc(${query.granularity}::text,
+                          m."createdAt" AT TIME ZONE 'UTC' AT TIME ZONE ${query.timeZone}::text),
+               ${BUCKET_FORMAT[query.granularity]}::text
+             ) AS "bucket",
+             COUNT(*) AS "count"
+      FROM "Message" m
+      JOIN "SubGroup" sg ON sg."id" = m."subGroupId"
+      WHERE sg."communityId" = ${communityId}
+        AND m."createdAt" >= (${query.from}::timestamp AT TIME ZONE ${query.timeZone}::text)
+                             AT TIME ZONE 'UTC'
+      GROUP BY 1
+    `;
+
+    return new Map(rows.map((row) => [row.bucket, Number(row.count)]));
   }
 }
