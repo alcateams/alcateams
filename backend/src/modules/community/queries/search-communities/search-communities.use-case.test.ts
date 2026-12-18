@@ -87,7 +87,7 @@ describe("SearchCommunitiesUseCase", () => {
 
     await useCase.execute("  photo  ", "u1");
 
-    expect(communities.search).toHaveBeenCalledWith("photo");
+    expect(communities.search).toHaveBeenCalledWith("photo", "u1", 0, 20);
     expect(communities.countMembers).toHaveBeenCalledWith(["active", "silent"]);
     expect(messages.getActivity).toHaveBeenCalledWith(
       ["active", "silent"],
@@ -99,7 +99,13 @@ describe("SearchCommunitiesUseCase", () => {
     const { communities, useCase } = setup();
 
     expect(await useCase.execute("   ", "u1")).toHaveLength(2);
-    expect(communities.search).toHaveBeenCalledWith("");
+    expect(communities.search).toHaveBeenCalledWith("", "u1", 0, 20);
+  });
+
+  it("asks the repository for the requested page", async () => {
+    const { communities, useCase } = setup();
+    await useCase.execute("photo", "u1", 2);
+    expect(communities.search).toHaveBeenCalledWith("photo", "u1", 40, 20);
   });
 
   it("does not load stats when nothing matches", async () => {

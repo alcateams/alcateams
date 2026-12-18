@@ -30,10 +30,14 @@ export function CommunityDirectory() {
   const [leaving, setLeaving] = useState<Community | null>(null)
 
   const {
-    data: results,
+    data,
     isFetching,
     isError,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
   } = useSearchCommunities(debouncedTerm)
+  const results = data?.pages.flat()
   const { data: myCommunities } = useMyCommunities()
   // The search result has no role: it comes from the user's own communities.
   const joined = new Map(
@@ -105,27 +109,35 @@ export function CommunityDirectory() {
         )}
 
         {hasSearched &&
-          // Not-yet-joined communities first, so there is something to discover at the top.
-          results
-            ?.slice()
-            .sort((a, b) => Number(joined.has(a.id)) - Number(joined.has(b.id)))
-            .map((community) => (
-              <CommunityResult
-                key={community.id}
-                community={community}
-                membership={joined.get(community.id)}
-                isJoining={
-                  (joinCommunity.isPending &&
-                    joinCommunity.variables === community.id) ||
-                  (requestToJoin.isPending &&
-                    requestToJoin.variables === community.id)
-                }
-                onJoin={() => handleJoin(community)}
-                onLeave={setLeaving}
-                onManage={setManaged}
-              />
-            ))}
+          // The server sends not-yet-joined communities first.
+          results?.map((community) => (
+            <CommunityResult
+              key={community.id}
+              community={community}
+              membership={joined.get(community.id)}
+              isJoining={
+                (joinCommunity.isPending &&
+                  joinCommunity.variables === community.id) ||
+                (requestToJoin.isPending &&
+                  requestToJoin.variables === community.id)
+              }
+              onJoin={() => handleJoin(community)}
+              onLeave={setLeaving}
+              onManage={setManaged}
+            />
+          ))}
       </div>
+
+      {hasSearched && hasNextPage && (
+        <Button
+          variant='outline'
+          className='self-center'
+          onClick={() => fetchNextPage()}
+          disabled={isFetchingNextPage}
+        >
+          {isFetchingNextPage ? 'Chargement…' : 'Voir plus'}
+        </Button>
+      )}
 
       {managed && (
         <CommunityMembersSheet

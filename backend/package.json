@@ -19,6 +19,7 @@
     "search:reindex": "tsx src/scripts/reindex-messages.ts",
     "search:themes": "tsx src/scripts/setup-themes.ts",
     "seed:demo": "tsx src/scripts/seed-demo.ts",
+    "seed:load": "tsx src/scripts/seed-load.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "dependencies": {

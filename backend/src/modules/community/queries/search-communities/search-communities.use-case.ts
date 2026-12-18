@@ -7,6 +7,9 @@ import type { MessageRepositoryPort } from "../../database/message.repository.po
 /** Stats cover the last 30 days, except the last message date. */
 const ACTIVITY_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
+/** Communities per page; the client stops asking once a page comes back empty. */
+export const SEARCH_PAGE_SIZE = 20;
+
 export interface CommunitySearchResult {
   community: Community;
   stats: CommunityActivityStats;
@@ -24,9 +27,14 @@ export class SearchCommunitiesUseCase {
   // Token validation happens upstream in the `requireAuth` middleware; this use case
   // returns the communities whose name or description matches the search term, each with its
   // recent activity so the user can compare them before joining.
-  async execute(term: string, userId: string): Promise<CommunitySearchResult[]> {
-    // A blank term lists the first communities by name, so the dialog is never empty.
-    const communities = await this.communityRepository.search(term.trim());
+  async execute(term: string, userId: string, page = 0): Promise<CommunitySearchResult[]> {
+    // A blank term lists every community, so the directory is never empty.
+    const communities = await this.communityRepository.search(
+      term.trim(),
+      userId,
+      page * SEARCH_PAGE_SIZE,
+      SEARCH_PAGE_SIZE,
+    );
     if (communities.length === 0) return [];
 
     // One grouped query per repository for all results, rather than two per community.
