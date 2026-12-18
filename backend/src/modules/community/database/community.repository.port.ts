@@ -47,6 +47,11 @@ export interface CommunityRepositoryPort {
   /** Removes the user from the community. Throws `NotCommunityMemberError` if not a member. */
   removeMember(communityId: string, userId: string): Promise<void>;
   /**
+   * Atomically removes the member (and their sub-group memberships) and creates the matching
+   * `EXCLUDED` notification (US-033). Throws `MemberNotFoundError` if not a member.
+   */
+  excludeMemberAndNotify(communityId: string, targetUserId: string): Promise<void>;
+  /**
    * Atomically updates the member's role and creates the matching `ROLE_CHANGED` notification,
    * so a member is never left without the notification for a role change that did happen.
    */

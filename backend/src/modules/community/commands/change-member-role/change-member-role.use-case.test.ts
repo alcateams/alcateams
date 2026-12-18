@@ -45,6 +45,7 @@ const makeRepository = (options: {
     countModerators: vi.fn(async () => options.moderatorCount ?? 1),
     countMembers: vi.fn(async () => new Map()),
     removeMember: vi.fn(async () => {}),
+    excludeMemberAndNotify: vi.fn(async () => {}),
     changeRoleAndNotify: vi.fn(async () => {}),
     addSubGroup: vi.fn(),
     addSubGroupMember: vi.fn(async () => {}),

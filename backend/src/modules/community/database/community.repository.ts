@@ -7,6 +7,7 @@ import {
   CommunityNameAlreadyTakenError,
   CommunityNotFoundError,
   GeneralChannelAlreadyExistsError,
+  MemberNotFoundError,
   NotCommunityMemberError,
 } from "../domain/community.errors";
 import type {
@@ -315,6 +316,32 @@ export class CommunityRepository implements CommunityRepositoryPort {
         error.code === RECORD_NOT_FOUND
       ) {
         throw new NotCommunityMemberError();
+      }
+      throw error;
+    }
+  }
+
+  async excludeMemberAndNotify(communityId: string, targetUserId: string): Promise<void> {
+    // Removal (community + sub-group memberships) and the notification are written in one
+    // transaction, so an excluded member is always notified and never half-removed.
+    try {
+      await database.$transaction(async (tx) => {
+        await tx.subGroupMember.deleteMany({
+          where: { userId: targetUserId, subGroup: { communityId } },
+        });
+        await tx.communityMember.delete({
+          where: { communityId_userId: { communityId, userId: targetUserId } },
+        });
+        await tx.notification.create({
+          data: { userId: targetUserId, type: "EXCLUDED", communityId },
+        });
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === RECORD_NOT_FOUND
+      ) {
+        throw new MemberNotFoundError();
       }
       throw error;
     }

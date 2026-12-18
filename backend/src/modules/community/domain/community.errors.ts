@@ -61,6 +61,20 @@ export class CannotWarnSelfError extends Error {
   }
 }
 
+export class CannotExcludeSelfError extends Error {
+  constructor() {
+    super("Vous ne pouvez pas vous exclure vous-même");
+    this.name = "CannotExcludeSelfError";
+  }
+}
+
+export class CannotExcludeModeratorError extends Error {
+  constructor() {
+    super("Un modérateur ne peut pas être exclu de la communauté");
+    this.name = "CannotExcludeModeratorError";
+  }
+}
+
 export class LastModeratorError extends Error {
   constructor() {
     super(
