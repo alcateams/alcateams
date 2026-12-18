@@ -2,7 +2,7 @@ import type { CommunityRepositoryPort } from "../../database/community.repositor
 import {
   CommunityNotFoundError,
   MemberNotFoundError,
-  NotCommunityModeratorError,
+  NotCommunityMemberError,
 } from "../../domain/community.errors";
 import type { CommunityMemberProfile } from "../../domain/community.types";
 import { MODERATION_ROLES } from "../../domain/community.types";
@@ -17,8 +17,9 @@ export class GetMemberUseCase {
   constructor(private readonly communityRepository: CommunityRepositoryPort) {}
 
   /**
-   * Returns a member's profile (identity, join date, activity, warning count). Exposes personal
-   * data, so it is reserved to the community's moderators (`MODERATOR` or `COMODERATOR`).
+   * Returns a member's profile (join date, activity). Open to every member of the community, so
+   * any of them can click an author in a discussion; the email and the warning count are only
+   * filled in for a moderator (`MODERATOR` or `COMODERATOR`), `null` for everyone else.
    */
   async execute(input: GetMemberInput): Promise<CommunityMemberProfile> {
     const community = await this.communityRepository.findById(input.communityId);
@@ -28,9 +29,8 @@ export class GetMemberUseCase {
       input.communityId,
       input.callerId,
     );
-    if (!callerRole || !MODERATION_ROLES.includes(callerRole)) {
-      throw new NotCommunityModeratorError();
-    }
+    if (!callerRole) throw new NotCommunityMemberError();
+    const isModeratorView = MODERATION_ROLES.includes(callerRole);
 
     const member = await this.communityRepository.findMemberDetails(
       input.communityId,
@@ -40,11 +40,14 @@ export class GetMemberUseCase {
 
     const [activity, warningCount] = await Promise.all([
       this.communityRepository.getMemberActivity(input.communityId, input.targetUserId),
-      this.communityRepository.countWarnings(input.communityId, input.targetUserId),
+      isModeratorView
+        ? this.communityRepository.countWarnings(input.communityId, input.targetUserId)
+        : Promise.resolve(null),
     ]);
 
     return {
       ...member,
+      email: isModeratorView ? member.email : null,
       messageCount: activity.messageCount,
       lastMessageAt: activity.lastMessageAt,
       warningCount,

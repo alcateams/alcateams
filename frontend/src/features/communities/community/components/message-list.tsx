@@ -17,6 +17,8 @@ type MessageListProps = {
   currentUserId: string | undefined
   /** Opens the pin dialog for a message. */
   onPin: (message: Message) => void
+  /** Opens the profile of a message's author. */
+  onAuthorClick: (author: Message['author']) => void
   className?: string
 }
 
@@ -42,6 +44,7 @@ export function MessageList({
   query,
   currentUserId,
   onPin,
+  onAuthorClick,
   className,
 }: MessageListProps) {
   const {
@@ -101,6 +104,7 @@ export function MessageList({
               message={message}
               isOwn={message.author.id === currentUserId}
               onPin={onPin}
+              onAuthorClick={onAuthorClick}
             />
           ))}
           <div className='py-1 text-center text-xs text-muted-foreground'>
@@ -130,10 +134,12 @@ function MessageBubble({
   message,
   isOwn,
   onPin,
+  onAuthorClick,
 }: {
   message: Message
   isOwn: boolean
   onPin: (message: Message) => void
+  onAuthorClick: (author: Message['author']) => void
 }) {
   const isPending = message.id.startsWith(PENDING_MESSAGE_PREFIX)
   const isPinned = message.pinnedAt !== null
@@ -147,9 +153,14 @@ function MessageBubble({
       )}
     >
       <div className='flex items-center gap-2 px-1 text-xs text-muted-foreground'>
-        <span className='font-medium text-foreground'>
+        <button
+          type='button'
+          onClick={() => onAuthorClick(message.author)}
+          title={`Voir le profil de ${message.author.pseudo}`}
+          className='rounded-sm font-medium text-foreground hover:underline focus-visible:underline'
+        >
           {isOwn ? 'Vous' : message.author.pseudo}
-        </span>
+        </button>
         <time
           dateTime={message.createdAt}
           title={createdAt.toLocaleString('fr-FR')}

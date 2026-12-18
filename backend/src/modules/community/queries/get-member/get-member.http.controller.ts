@@ -4,7 +4,7 @@ import { CommunityRepository } from "../../database/community.repository";
 import {
   CommunityNotFoundError,
   MemberNotFoundError,
-  NotCommunityModeratorError,
+  NotCommunityMemberError,
 } from "../../domain/community.errors";
 import { toCommunityMemberProfileResponse } from "../../community.response";
 
@@ -37,7 +37,7 @@ export const getMemberHandler = async (req: Request, res: Response) => {
       res.status(404).json({ error: error.message });
       return;
     }
-    if (error instanceof NotCommunityModeratorError) {
+    if (error instanceof NotCommunityMemberError) {
       res.status(403).json({ error: error.message });
       return;
     }

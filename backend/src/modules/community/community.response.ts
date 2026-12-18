@@ -44,10 +44,12 @@ export interface CommunityMemberResponse {
   joinedAt: string;
 }
 
-export interface CommunityMemberProfileResponse extends CommunityMemberResponse {
+/** `email` and `warningCount` are `null` unless the viewer moderates the community. */
+export interface CommunityMemberProfileResponse extends Omit<CommunityMemberResponse, "email"> {
+  email: string | null;
   messageCount: number;
   lastMessageAt: string | null;
-  warningCount: number;
+  warningCount: number | null;
 }
 
 export interface CommunityDetailsResponse extends CommunityResponse {
@@ -125,12 +127,16 @@ export function toCommunityMemberResponse(member: CommunityMemberDetails): Commu
   };
 }
 
-/** Maps a member's full profile (identity + activity + warnings) for the moderator view. */
+/** Maps a member's profile (identity + activity, + email and warnings for a moderator viewer). */
 export function toCommunityMemberProfileResponse(
   profile: CommunityMemberProfile,
 ): CommunityMemberProfileResponse {
   return {
-    ...toCommunityMemberResponse(profile),
+    userId: profile.userId,
+    email: profile.email,
+    pseudo: profile.pseudo,
+    role: profile.role,
+    joinedAt: profile.joinedAt.toISOString(),
     messageCount: profile.messageCount,
     lastMessageAt: profile.lastMessageAt?.toISOString() ?? null,
     warningCount: profile.warningCount,

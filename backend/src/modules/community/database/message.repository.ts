@@ -208,6 +208,7 @@ export class MessageRepository implements MessageRepositoryPort {
       WHERE sg."communityId" = ${communityId}
         AND m."createdAt" >= (${query.from}::timestamp AT TIME ZONE ${query.timeZone}::text)
                              AT TIME ZONE 'UTC'
+        ${query.authorId ? Prisma.sql`AND m."authorId" = ${query.authorId}` : Prisma.empty}
       GROUP BY 1
     `;
 
