@@ -11,10 +11,12 @@ import type {
 } from "./domain/community.types";
 import type { JoinRequestDetails } from "./domain/join-request.types";
 import type { MessageProps, MessageTag, TagSource } from "./domain/message.types";
+import type { AttachmentCategory } from "./domain/attachment-category";
 import type { SnippetPart } from "./provider/message-search.port";
 import type { KnowledgeEntry } from "./queries/list-knowledge/list-knowledge.use-case";
 import type { MyCommunity } from "./queries/list-my-communities/list-my-communities.use-case";
 import type { CommunitySearchResult } from "./queries/search-communities/search-communities.use-case";
+import type { FileSearchPage } from "./queries/search-files/search-files.use-case";
 import type { MessageSearchPage } from "./queries/search-messages/search-messages.use-case";
 
 export interface SubGroupResponse {
@@ -44,6 +46,7 @@ export interface CommunityWithRoleResponse extends CommunityResponse {
   myRole: CommunityRole;
   /** Pending join requests, only counted for the communities the caller moderates. */
   pendingJoinRequestCount: number;
+  subGroups: (SubGroupResponse & { joined: boolean })[];
   stats: CommunityActivityStatsResponse;
 }
 
@@ -150,6 +153,10 @@ export function toCommunityActivityStatsResponse(
 export function toCommunityWithRoleResponse(entry: MyCommunity): CommunityWithRoleResponse {
   return {
     ...toCommunityResponse(entry.community),
+    subGroups: entry.community.subGroups.map((subGroup) => ({
+      ...toSubGroupResponse(subGroup),
+      joined: entry.joinedSubGroupIds.includes(subGroup.id),
+    })),
     myRole: entry.myRole,
     pendingJoinRequestCount: entry.pendingJoinRequestCount,
     stats: toCommunityActivityStatsResponse(entry.stats),
@@ -310,6 +317,36 @@ export function toMessageSearchPageResponse(page: MessageSearchPage): MessageSea
       subGroup: { id: result.subGroupId, name: result.subGroupName },
       createdAt: result.createdAt.toISOString(),
       pinned: result.pinned,
+    })),
+    total: page.total,
+    nextOffset: page.nextOffset,
+  };
+}
+
+export interface FileSearchResultResponse {
+  id: string;
+  file: { name: SnippetPart[]; mimeType: string; size: number; category: AttachmentCategory };
+  author: { id: string; pseudo: string };
+  community: { id: string; name: string };
+  subGroup: { id: string; name: string };
+  createdAt: string;
+}
+
+export interface FileSearchPageResponse {
+  results: FileSearchResultResponse[];
+  total: number;
+  nextOffset: number | null;
+}
+
+export function toFileSearchPageResponse(page: FileSearchPage): FileSearchPageResponse {
+  return {
+    results: page.results.map((result) => ({
+      id: result.id,
+      file: result.attachment,
+      author: { id: result.authorId, pseudo: result.authorPseudo },
+      community: { id: result.communityId, name: result.communityName },
+      subGroup: { id: result.subGroupId, name: result.subGroupName },
+      createdAt: result.createdAt.toISOString(),
     })),
     total: page.total,
     nextOffset: page.nextOffset,

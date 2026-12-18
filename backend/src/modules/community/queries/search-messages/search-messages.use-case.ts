@@ -1,5 +1,3 @@
-import type { Community } from "../../domain/community.entity";
-import { SubGroupNotFoundError } from "../../domain/community.errors";
 import type { CommunityRepositoryPort } from "../../database/community.repository.port";
 import { MessageSearchUnavailableError } from "../../provider/message-search.errors";
 import type { FaqSearchHit, FaqSearchPort } from "../../provider/faq-search.port";
@@ -8,7 +6,7 @@ import type {
   MessageSearchPort,
   MessageSearchSort,
 } from "../../provider/message-search.port";
-import { loadCommunityForMember } from "../../services/community-access";
+import { loadSearchScope } from "../../services/search-scope";
 
 const FAQ_RESULTS = 3;
 
@@ -53,7 +51,7 @@ export class SearchMessagesUseCase {
    * a community immediately hides its messages.
    */
   async execute(input: SearchMessagesInput): Promise<MessageSearchPage> {
-    const communities = await this.loadScope(input);
+    const communities = await loadSearchScope(this.communityRepository, input);
 
     const communityIds = communities.map((community) => community.id);
     const [{ hits, total }, faqHits] = await Promise.all([
@@ -106,19 +104,5 @@ export class SearchMessagesUseCase {
       }
       return [];
     }
-  }
-
-  private async loadScope(input: SearchMessagesInput): Promise<Community[]> {
-    if (!input.communityId) return this.communityRepository.listForUser(input.userId);
-
-    const { community } = await loadCommunityForMember(
-      this.communityRepository,
-      input.communityId,
-      input.userId,
-    );
-    if (input.subGroupId && !community.findSubGroup(input.subGroupId)) {
-      throw new SubGroupNotFoundError();
-    }
-    return [community];
   }
 }

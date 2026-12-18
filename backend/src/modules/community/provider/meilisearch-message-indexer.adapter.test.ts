@@ -15,6 +15,7 @@ const message: IndexedMessage = {
   rainbowSyncStatus: "PENDING",
   createdAt: new Date("2026-10-01T00:00:00Z"),
   pinnedAt: null,
+  attachment: null,
   tags: [{ name: "ouverture", source: "AI" }],
 };
 
@@ -55,8 +56,60 @@ describe("MeilisearchMessageIndexer", () => {
         tags: ["ouverture"],
         createdAt: Date.parse("2026-10-01T00:00:00Z"),
         pinnedAt: null,
+        attachmentName: null,
+        attachmentCategory: null,
+        attachmentSize: null,
+        attachmentMimeType: null,
+        hasAttachment: false,
       },
     ]);
+  });
+
+  it("indexes the attachment's name and category", async () => {
+    const fetchMock = stubFetch();
+    const attachment = {
+      fileId: "f1",
+      name: "budget.xlsx",
+      size: 2048,
+      mimeType: "application/vnd.ms-excel",
+    };
+    await new MeilisearchMessageIndexer(CONFIG).index([{ ...message, attachment }]);
+    const [, init] = fetchMock.mock.calls[1]!;
+    const [document] = JSON.parse(String(init?.body));
+    expect(document).toMatchObject({
+      attachmentName: "budget.xlsx",
+      attachmentCategory: "spreadsheet",
+      attachmentSize: 2048,
+      attachmentMimeType: "application/vnd.ms-excel",
+      hasAttachment: true,
+    });
+    expect(document).not.toHaveProperty("fileId");
+  });
+
+  it("treats an undefined attachment as absent", async () => {
+    const fetchMock = stubFetch();
+    await new MeilisearchMessageIndexer(CONFIG).index([
+      { ...message, attachment: undefined as unknown as null },
+    ]);
+    const [, init] = fetchMock.mock.calls[1]!;
+    const [document] = JSON.parse(String(init?.body));
+    expect(document).toMatchObject({ hasAttachment: false, attachmentName: null });
+  });
+
+  it("makes file names searchable and attachments filterable", async () => {
+    const fetchMock = stubFetch();
+    await new MeilisearchMessageIndexer(CONFIG).index([message]);
+    const [, init] = fetchMock.mock.calls[0]!;
+    const settings = JSON.parse(String(init?.body));
+    expect(settings.searchableAttributes).toEqual([
+      "text",
+      "tags",
+      "authorPseudo",
+      "attachmentName",
+    ]);
+    expect(settings.filterableAttributes).toEqual(
+      expect.arrayContaining(["hasAttachment", "attachmentCategory"]),
+    );
   });
 
   it("sends the pin date as a timestamp", async () => {

@@ -5,6 +5,7 @@ import {
   makeJoinRequestRepository,
   makeMessageRepository,
 } from "../../testing/test-doubles";
+import { toCommunityWithRoleResponse } from "../../community.response";
 import { ListMyCommunitiesUseCase } from "./list-my-communities.use-case";
 
 describe("ListMyCommunitiesUseCase", () => {
@@ -64,5 +65,28 @@ describe("ListMyCommunitiesUseCase", () => {
       messageCount: 0,
       lastMessageAt: null,
     });
+  });
+
+  it("marks the channels the user joined", async () => {
+    const communities = makeCommunityRepository();
+    communities.listForUserWithRole.mockResolvedValue([
+      { community: makeCommunity({ id: "a" }), myRole: "MEMBER" },
+      { community: makeCommunity({ id: "b" }), myRole: "MEMBER" },
+    ]);
+    communities.listJoinedSubGroupIdsForUser.mockResolvedValue(["sub-1"]);
+
+    const result = await new ListMyCommunitiesUseCase(
+      communities,
+      makeJoinRequestRepository(),
+      makeMessageRepository(),
+    ).execute("u1");
+
+    expect(result[0]?.joinedSubGroupIds).toEqual(["sub-1"]);
+    expect(communities.listJoinedSubGroupIdsForUser).toHaveBeenCalledTimes(1);
+    expect(communities.listJoinedSubGroupIdsForUser).toHaveBeenCalledWith("u1");
+    expect(toCommunityWithRoleResponse(result[0]!).subGroups.map((s) => [s.id, s.joined])).toEqual([
+      ["general", false],
+      ["sub-1", true],
+    ]);
   });
 });

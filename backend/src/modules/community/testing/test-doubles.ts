@@ -13,6 +13,7 @@ import type { ThemeClassifierPort } from "../provider/theme-classifier.port";
 import type { FileStoragePort } from "../provider/file-storage.port";
 import type { FaqSearchPort } from "../provider/faq-search.port";
 import type { MessageIndexerPort } from "../provider/message-indexer.port";
+import type { FileSearchPort } from "../provider/file-search.port";
 import type { MessageSearchPort } from "../provider/message-search.port";
 import type { MessagingProviderPort } from "../provider/messaging-provider.port";
 
@@ -62,6 +63,9 @@ export const makeCommunityRepository = () =>
     addSubGroupMember: vi.fn<CommunityRepositoryPort["addSubGroupMember"]>(async () => {}),
     isSubGroupMember: vi.fn<CommunityRepositoryPort["isSubGroupMember"]>(async () => true),
     listJoinedSubGroupIds: vi.fn<CommunityRepositoryPort["listJoinedSubGroupIds"]>(async () => []),
+    listJoinedSubGroupIdsForUser: vi.fn<CommunityRepositoryPort["listJoinedSubGroupIdsForUser"]>(
+      async () => [],
+    ),
   }) satisfies CommunityRepositoryPort;
 
 export const makeJoinRequestRepository = () =>
@@ -149,6 +153,11 @@ export const makeMessageSearch = () =>
   ({
     search: vi.fn<MessageSearchPort["search"]>(async () => ({ hits: [], total: 0 })),
   }) satisfies MessageSearchPort;
+
+export const makeFileSearch = () =>
+  ({
+    search: vi.fn<FileSearchPort["search"]>(async () => ({ hits: [], total: 0 })),
+  }) satisfies FileSearchPort;
 
 const AT = new Date("2026-10-01T00:00:00Z");
 

@@ -1,15 +1,17 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { type Community } from '@/types/api'
+import { type CommunityWithoutJoined } from '@/types/api'
 import { api } from '@/lib/api-client'
 import { myCommunitiesQueryKey } from './get-my-communities'
 import { searchCommunitiesQueryKey } from './search-communities'
 
-const joinCommunity = (communityId: string): Promise<Community> => {
+const joinCommunity = (
+  communityId: string
+): Promise<CommunityWithoutJoined> => {
   return api.post(`/api/communities/${communityId}/join`)
 }
 
 type UseJoinCommunityOptions = {
-  onSuccess?: (data: Community) => void
+  onSuccess?: (data: CommunityWithoutJoined) => void
 }
 
 export const useJoinCommunity = ({

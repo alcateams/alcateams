@@ -132,10 +132,10 @@ export const attachmentUrl = (
 export async function downloadAttachment(
   communityId: string,
   subGroupId: string,
-  message: Message
+  messageId: string,
+  attachment: { name: string }
 ): Promise<void> {
-  if (!message.attachment) return
-  const url = attachmentUrl(communityId, subGroupId, message.id)
+  const url = attachmentUrl(communityId, subGroupId, messageId)
 
   let blob: Blob
   try {
@@ -156,7 +156,7 @@ export async function downloadAttachment(
   const objectUrl = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = objectUrl
-  link.download = message.attachment.name
+  link.download = attachment.name
   link.click()
   // Give the browser a moment to start the download before freeing the blob.
   setTimeout(() => URL.revokeObjectURL(objectUrl), 1_000)

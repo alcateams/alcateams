@@ -25,7 +25,7 @@ interface SearchResponse {
 }
 
 /** Quotes a value for a Meilisearch filter expression. */
-const quote = (value: string) => JSON.stringify(value);
+export const quote = (value: string) => JSON.stringify(value);
 
 export function buildFilter(query: Pick<MessageSearchQuery, "communityIds" | "subGroupId">) {
   const filters = [`communityId IN [${query.communityIds.map(quote).join(", ")}]`];
@@ -63,6 +63,8 @@ export class MeilisearchMessageSearch implements MessageSearchPort {
 
     const response = await this.request({
       q: query.query,
+      // File names are matched by the file search, not here.
+      attributesToSearchOn: ["text", "tags", "authorPseudo"],
       filter: buildFilter(query),
       ...(query.sort === "recent" && { sort: ["createdAt:desc"] }),
       limit: query.limit,

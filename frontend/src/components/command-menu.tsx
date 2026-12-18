@@ -27,7 +27,10 @@ export function CommandMenu() {
   const q = useDebouncedValue(term.trim(), 300)
 
   const { data: communities } = useMyCommunities()
-  const { data, isFetching } = useSearchMessages({ q, sort: 'relevance' })
+  const { data, isFetching } = useSearchMessages(
+    { q, sort: 'relevance' },
+    { enabled: true }
+  )
 
   const lower = q.toLowerCase()
   const matchingCommunities = q

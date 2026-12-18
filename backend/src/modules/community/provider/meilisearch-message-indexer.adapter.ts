@@ -1,3 +1,4 @@
+import { type AttachmentCategory, attachmentCategory } from "../domain/attachment-category";
 import { MESSAGES_INDEX, type MeilisearchConfig, meilisearchRequest } from "./meilisearch-http";
 import type { IndexedMessage, MessageIndexerPort } from "./message-indexer.port";
 
@@ -6,8 +7,15 @@ import type { IndexedMessage, MessageIndexerPort } from "./message-indexer.port"
  * searcher can see, and sorting by date. Every attribute stays displayable.
  */
 const INDEX_SETTINGS = {
-  searchableAttributes: ["text", "tags", "authorPseudo"],
-  filterableAttributes: ["communityId", "subGroupId", "authorId", "createdAt"],
+  searchableAttributes: ["text", "tags", "authorPseudo", "attachmentName"],
+  filterableAttributes: [
+    "communityId",
+    "subGroupId",
+    "authorId",
+    "createdAt",
+    "hasAttachment",
+    "attachmentCategory",
+  ],
   sortableAttributes: ["createdAt"],
   // Meilisearch caps reachable results at 1000 by default.
   pagination: { maxTotalHits: 100_000 },
@@ -26,6 +34,12 @@ export interface MessageDocument {
   createdAt: number;
   /** Unix timestamp in milliseconds, `null` when not pinned. */
   pinnedAt: number | null;
+  /** `null` when the message has no attachment. The Rainbow file id stays private. */
+  attachmentName: string | null;
+  attachmentCategory: AttachmentCategory | null;
+  attachmentSize: number | null;
+  attachmentMimeType: string | null;
+  hasAttachment: boolean;
 }
 
 export function toMessageDocument(message: IndexedMessage): MessageDocument {
@@ -39,6 +53,12 @@ export function toMessageDocument(message: IndexedMessage): MessageDocument {
     tags: message.tags.map((tag) => tag.name),
     createdAt: message.createdAt.getTime(),
     pinnedAt: message.pinnedAt?.getTime() ?? null,
+    attachmentName: message.attachment?.name ?? null,
+    attachmentCategory:
+      message.attachment != null ? attachmentCategory(message.attachment.mimeType) : null,
+    attachmentSize: message.attachment?.size ?? null,
+    attachmentMimeType: message.attachment?.mimeType ?? null,
+    hasAttachment: message.attachment != null,
   };
 }
 

@@ -68,6 +68,7 @@ describe("MeilisearchMessageSearch", () => {
     expect(String(url)).toBe("https://meili.test/indexes/messages/search");
     expect(JSON.parse(String(init?.body))).toMatchObject({
       q: "roi",
+      attributesToSearchOn: ["text", "tags", "authorPseudo"],
       filter: ['communityId IN ["c1", "c\\"2"]', 'subGroupId = "s1"'],
       sort: ["createdAt:desc"],
       limit: 20,

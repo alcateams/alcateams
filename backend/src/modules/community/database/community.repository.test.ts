@@ -166,6 +166,18 @@ describe("CommunityRepository sub-group membership", () => {
     expect(await repository.isSubGroupMember("s1", "u2")).toBe(false);
   });
 
+  it("listJoinedSubGroupIdsForUser spans every community", async () => {
+    db.subGroupMember.findMany.mockResolvedValue([{ subGroupId: "s1" }, { subGroupId: "s2" }]);
+    expect(await new CommunityRepository().listJoinedSubGroupIdsForUser("u1")).toEqual([
+      "s1",
+      "s2",
+    ]);
+    expect(db.subGroupMember.findMany).toHaveBeenCalledWith({
+      where: { userId: "u1" },
+      select: { subGroupId: true },
+    });
+  });
+
   it("listJoinedSubGroupIds is scoped to the community", async () => {
     db.subGroupMember.findMany.mockResolvedValue([{ subGroupId: "s1" }]);
     expect(await new CommunityRepository().listJoinedSubGroupIds("c1", "u1")).toEqual(["s1"]);
