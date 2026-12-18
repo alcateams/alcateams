@@ -20,6 +20,8 @@ import {
 } from "./commands/pin-message/pin-message.http.controller";
 import { requestToJoinHandler } from "./commands/request-to-join/request-to-join.http.controller";
 import { sendMessageHandler } from "./commands/send-message/send-message.http.controller";
+import { acceptAttachment } from "./commands/send-message/send-message.upload";
+import { downloadAttachmentHandler } from "./queries/download-attachment/download-attachment.http.controller";
 import { warnMemberHandler } from "./commands/warn-member/warn-member.http.controller";
 import { getCommunityActivityHandler } from "./queries/get-community-activity/get-community-activity.http.controller";
 import { getCommunityHandler } from "./queries/get-community/get-community.http.controller";
@@ -84,7 +86,13 @@ communityRouter.get(
 communityRouter.post(
   "/:id/subgroups/:subGroupId/messages",
   requireAuth(identityProvider),
+  acceptAttachment,
   sendMessageHandler,
+);
+communityRouter.get(
+  "/:id/subgroups/:subGroupId/messages/:messageId/attachment",
+  requireAuth(identityProvider),
+  downloadAttachmentHandler,
 );
 communityRouter.post(
   "/:id/subgroups/:subGroupId/join",

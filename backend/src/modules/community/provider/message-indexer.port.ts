@@ -1,6 +1,7 @@
 import type { MessageProps } from "../domain/message.types";
 
-export interface IndexedMessage extends MessageProps {
+/** Attachments aren't searched (only their message's text is), so the indexer doesn't need them. */
+export interface IndexedMessage extends Omit<MessageProps, "attachment"> {
   communityId: string;
 }
 

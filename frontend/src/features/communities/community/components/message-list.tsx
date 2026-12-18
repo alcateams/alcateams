@@ -6,10 +6,11 @@ import {
 } from '@tanstack/react-query'
 import { type Message, type MessagePage } from '@/types/api'
 import { fr } from 'date-fns/locale'
-import { Pin } from 'lucide-react'
+import { Download, FileText, Pin } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { PENDING_MESSAGE_PREFIX } from '../../api/channel-messages'
+import { formatFileSize } from '../../attachments'
 import { MessageTags } from './message-tags'
 
 type MessageListProps = {
@@ -19,6 +20,8 @@ type MessageListProps = {
   onPin: (message: Message) => void
   /** Opens the profile of a message's author. */
   onAuthorClick: (author: Message['author']) => void
+  /** Saves a message's attached file. */
+  onDownload: (message: Message) => void
   className?: string
 }
 
@@ -45,6 +48,7 @@ export function MessageList({
   currentUserId,
   onPin,
   onAuthorClick,
+  onDownload,
   className,
 }: MessageListProps) {
   const {
@@ -105,6 +109,7 @@ export function MessageList({
               isOwn={message.author.id === currentUserId}
               onPin={onPin}
               onAuthorClick={onAuthorClick}
+              onDownload={onDownload}
             />
           ))}
           <div className='py-1 text-center text-xs text-muted-foreground'>
@@ -135,11 +140,13 @@ function MessageBubble({
   isOwn,
   onPin,
   onAuthorClick,
+  onDownload,
 }: {
   message: Message
   isOwn: boolean
   onPin: (message: Message) => void
   onAuthorClick: (author: Message['author']) => void
+  onDownload: (message: Message) => void
 }) {
   const isPending = message.id.startsWith(PENDING_MESSAGE_PREFIX)
   const isPinned = message.pinnedAt !== null
@@ -185,17 +192,46 @@ function MessageBubble({
           </button>
         )}
       </div>
-      <p
-        className={cn(
-          'px-3 py-2 wrap-break-word whitespace-pre-wrap shadow-sm',
-          isOwn
-            ? 'rounded-[16px_16px_0_16px] bg-primary/90 text-primary-foreground'
-            : 'rounded-[16px_16px_16px_0] bg-muted',
-          isPending && 'opacity-60'
-        )}
-      >
-        {message.text}
-      </p>
+      {/* A message may carry only a file (US-053): no empty bubble then. */}
+      {message.text && (
+        <p
+          className={cn(
+            'px-3 py-2 wrap-break-word whitespace-pre-wrap shadow-sm',
+            isOwn
+              ? 'rounded-[16px_16px_0_16px] bg-primary/90 text-primary-foreground'
+              : 'rounded-[16px_16px_16px_0] bg-muted',
+            isPending && 'opacity-60'
+          )}
+        >
+          {message.text}
+        </p>
+      )}
+      {message.attachment && (
+        <button
+          type='button'
+          onClick={() => onDownload(message)}
+          disabled={isPending}
+          title={
+            isPending
+              ? 'Envoi du fichier…'
+              : `Télécharger ${message.attachment.name}`
+          }
+          className='flex max-w-full items-center gap-3 rounded-md border bg-card px-3 py-2 text-left shadow-sm hover:bg-accent disabled:cursor-wait disabled:opacity-60'
+        >
+          <FileText className='size-8 shrink-0 text-muted-foreground' />
+          <span className='min-w-0'>
+            <span className='block truncate text-sm font-medium'>
+              {message.attachment.name}
+            </span>
+            <span className='text-xs text-muted-foreground'>
+              {isPending ? 'Envoi…' : formatFileSize(message.attachment.size)}
+            </span>
+          </span>
+          {!isPending && (
+            <Download className='size-4 shrink-0 text-muted-foreground' />
+          )}
+        </button>
+      )}
       <MessageTags tags={message.tags} className='px-1' />
     </div>
   )

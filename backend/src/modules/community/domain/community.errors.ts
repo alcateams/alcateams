@@ -148,3 +148,10 @@ export class FaqEntryNotFoundError extends Error {
     this.name = "FaqEntryNotFoundError";
   }
 }
+
+export class AttachmentNotFoundError extends Error {
+  constructor() {
+    super("Ce fichier est introuvable");
+    this.name = "AttachmentNotFoundError";
+  }
+}

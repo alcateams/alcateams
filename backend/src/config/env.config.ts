@@ -15,6 +15,8 @@ const envSchema = z.object({
   // Message search. Leave both unset to run without indexing (e.g. in local development).
   MEILISEARCH_HOST: z.url("MEILISEARCH_HOST must be a valid URL").optional(),
   MEILISEARCH_API_KEY: z.string().min(1).optional(),
+  // Largest file a member may attach to a message (US-053), in megabytes.
+  MAX_ATTACHMENT_SIZE_MB: z.coerce.number().positive().default(10),
 });
 
 const parsed = envSchema.safeParse(process.env);
