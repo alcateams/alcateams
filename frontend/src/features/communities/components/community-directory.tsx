@@ -105,10 +105,10 @@ export function CommunityDirectory() {
         )}
 
         {hasSearched &&
-          // Joined communities first, so membership is visible without scanning the list.
+          // Not-yet-joined communities first, so there is something to discover at the top.
           results
             ?.slice()
-            .sort((a, b) => Number(joined.has(b.id)) - Number(joined.has(a.id)))
+            .sort((a, b) => Number(joined.has(a.id)) - Number(joined.has(b.id)))
             .map((community) => (
               <CommunityResult
                 key={community.id}
