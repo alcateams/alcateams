@@ -53,10 +53,12 @@ export interface CommunityMemberResponse {
   joinedAt: string;
 }
 
-export interface CommunityMemberProfileResponse extends CommunityMemberResponse {
+/** `email` and `warningCount` are `null` unless the viewer moderates the community. */
+export interface CommunityMemberProfileResponse extends Omit<CommunityMemberResponse, "email"> {
+  email: string | null;
   messageCount: number;
   lastMessageAt: string | null;
-  warningCount: number;
+  warningCount: number | null;
 }
 
 export interface CommunityDetailsResponse extends CommunityResponse {
@@ -86,6 +88,14 @@ export interface JoinRequestResponse {
   requestedAt: string;
 }
 
+/** A message's attached file; downloaded through the message's `/attachment` route. */
+export interface AttachmentResponse {
+  name: string;
+  /** In bytes. */
+  size: number;
+  mimeType: string;
+}
+
 export interface MessageResponse {
   id: string;
   text: string;
@@ -93,6 +103,7 @@ export interface MessageResponse {
   createdAt: string;
   pinnedAt: string | null;
   tags: MessageTag[];
+  attachment: AttachmentResponse | null;
 }
 
 export interface KnowledgeEntryResponse extends MessageResponse {
@@ -141,12 +152,16 @@ export function toCommunityMemberResponse(member: CommunityMemberDetails): Commu
   };
 }
 
-/** Maps a member's full profile (identity + activity + warnings) for the moderator view. */
+/** Maps a member's profile (identity + activity, + email and warnings for a moderator viewer). */
 export function toCommunityMemberProfileResponse(
   profile: CommunityMemberProfile,
 ): CommunityMemberProfileResponse {
   return {
-    ...toCommunityMemberResponse(profile),
+    userId: profile.userId,
+    email: profile.email,
+    pseudo: profile.pseudo,
+    role: profile.role,
+    joinedAt: profile.joinedAt.toISOString(),
     messageCount: profile.messageCount,
     lastMessageAt: profile.lastMessageAt?.toISOString() ?? null,
     warningCount: profile.warningCount,
@@ -205,6 +220,14 @@ export function toMessageResponse(message: MessageProps): MessageResponse {
     createdAt: message.createdAt.toISOString(),
     pinnedAt: message.pinnedAt?.toISOString() ?? null,
     tags: message.tags,
+    // The Rainbow file id stays server-side: clients go through the `/attachment` route.
+    attachment: message.attachment
+      ? {
+          name: message.attachment.name,
+          size: message.attachment.size,
+          mimeType: message.attachment.mimeType,
+        }
+      : null,
   };
 }
 

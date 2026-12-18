@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   CommunityNotFoundError,
   MemberNotFoundError,
-  NotCommunityModeratorError,
+  NotCommunityMemberError,
 } from "../../domain/community.errors";
 import type { CommunityMemberDetails, CommunityRole } from "../../domain/community.types";
 import { makeCommunity, makeCommunityRepository } from "../../testing/test-doubles";
@@ -47,9 +47,25 @@ describe("GetMemberUseCase", () => {
     await expect(run(repository)).rejects.toBeInstanceOf(CommunityNotFoundError);
   });
 
-  it("rejects a non-moderator caller (403)", async () => {
+  it("rejects a caller who is not a member of the community (403)", async () => {
+    const repository = makeRepo({ callerRole: null });
+    await expect(run(repository)).rejects.toBeInstanceOf(NotCommunityMemberError);
+  });
+
+  it("shows a plain member the profile without email nor warnings", async () => {
     const repository = makeRepo({ callerRole: "MEMBER" });
-    await expect(run(repository)).rejects.toBeInstanceOf(NotCommunityModeratorError);
+    const lastMessageAt = new Date("2026-06-01T12:00:00Z");
+    repository.getMemberActivity.mockResolvedValue({ messageCount: 4, lastMessageAt });
+
+    await expect(run(repository)).resolves.toEqual({
+      ...targetDetails,
+      email: null,
+      messageCount: 4,
+      lastMessageAt,
+      warningCount: null,
+    });
+    // Warnings are moderation data: not even read for a plain member.
+    expect(repository.countWarnings).not.toHaveBeenCalled();
   });
 
   it("rejects when the target is not a member (404)", async () => {

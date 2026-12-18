@@ -4,9 +4,17 @@ import { Hash, MessagesSquare } from 'lucide-react'
 import { handleServerError } from '@/lib/handle-server-error'
 import { Button } from '@/components/ui/button'
 import { useCurrentUser } from '@/features/auth/api/current-user'
-import { useChannelMessages, useSendMessage } from '../../api/channel-messages'
+import {
+  downloadAttachment,
+  useChannelMessages,
+  useSendMessage,
+} from '../../api/channel-messages'
 import { useJoinSubGroup } from '../../api/join-subgroup'
 import { countTags, useKnowledge } from '../../api/knowledge'
+import {
+  CommunityMemberProfileDialog,
+  type MemberRef,
+} from '../../components/community-member-profile-dialog'
 import { MessageComposer } from './message-composer'
 import { MessageList } from './message-list'
 import { PinMessageDialog } from './pin-message-dialog'
@@ -55,17 +63,28 @@ function JoinedThread({ communityId, channel }: ChannelThreadProps) {
   const sendMessage = useSendMessage(communityId, channel.id, currentUser)
   const { data: knowledge = [] } = useKnowledge(communityId)
   const [pinning, setPinning] = useState<Message | null>(null)
+  const [profileOf, setProfileOf] = useState<MemberRef | null>(null)
   const Icon = channel.kind === 'GENERAL' ? MessagesSquare : Hash
 
   // mutateAsync settles per call, unlike mutate()'s per-call callbacks, which only fire for the
   // latest send.
-  const handleSend = async (text: string, restore: () => void) => {
+  const handleSend = async (
+    text: string,
+    file: File | null,
+    restore: () => void
+  ) => {
     try {
-      await sendMessage.mutateAsync({ text })
+      await sendMessage.mutateAsync({ text, file: file ?? undefined })
     } catch (error) {
       handleServerError(error)
       restore()
     }
+  }
+
+  const handleDownload = (message: Message) => {
+    downloadAttachment(communityId, channel.id, message).catch(
+      handleServerError
+    )
   }
 
   return (
@@ -89,6 +108,10 @@ function JoinedThread({ communityId, channel }: ChannelThreadProps) {
         query={messages}
         currentUserId={currentUser?.id}
         onPin={setPinning}
+        onAuthorClick={(author) =>
+          setProfileOf({ userId: author.id, pseudo: author.pseudo })
+        }
+        onDownload={handleDownload}
         className='min-h-0 flex-1'
       />
 
@@ -103,6 +126,12 @@ function JoinedThread({ communityId, channel }: ChannelThreadProps) {
         message={pinning}
         suggestions={countTags(knowledge).map(([name]) => name)}
         onOpenChange={(open) => !open && setPinning(null)}
+      />
+
+      <CommunityMemberProfileDialog
+        communityId={communityId}
+        member={profileOf}
+        onOpenChange={(open) => !open && setProfileOf(null)}
       />
     </div>
   )

@@ -20,10 +20,13 @@ import {
 } from "./commands/pin-message/pin-message.http.controller";
 import { requestToJoinHandler } from "./commands/request-to-join/request-to-join.http.controller";
 import { sendMessageHandler } from "./commands/send-message/send-message.http.controller";
+import { acceptAttachment } from "./commands/send-message/send-message.upload";
+import { downloadAttachmentHandler } from "./queries/download-attachment/download-attachment.http.controller";
 import { warnMemberHandler } from "./commands/warn-member/warn-member.http.controller";
 import { getCommunityActivityHandler } from "./queries/get-community-activity/get-community-activity.http.controller";
 import { getCommunityHandler } from "./queries/get-community/get-community.http.controller";
 import { getMemberHandler } from "./queries/get-member/get-member.http.controller";
+import { getMemberActivityHandler } from "./queries/get-member-activity/get-member-activity.http.controller";
 import { listFaqHandler } from "./queries/list-faq/list-faq.http.controller";
 import { listJoinRequestsHandler } from "./queries/list-join-requests/list-join-requests.http.controller";
 import { listKnowledgeHandler } from "./queries/list-knowledge/list-knowledge.http.controller";
@@ -59,6 +62,11 @@ communityRouter.get("/:id", requireAuth(identityProvider), getCommunityHandler);
 communityRouter.get("/:id/activity", requireAuth(identityProvider), getCommunityActivityHandler);
 communityRouter.get("/:id/members", requireAuth(identityProvider), listMembersHandler);
 communityRouter.get("/:id/members/:userId", requireAuth(identityProvider), getMemberHandler);
+communityRouter.get(
+  "/:id/members/:userId/activity",
+  requireAuth(identityProvider),
+  getMemberActivityHandler,
+);
 communityRouter.delete("/:id/members/:userId", requireAuth(identityProvider), excludeMemberHandler);
 communityRouter.patch(
   "/:id/members/:userId/role",
@@ -78,7 +86,13 @@ communityRouter.get(
 communityRouter.post(
   "/:id/subgroups/:subGroupId/messages",
   requireAuth(identityProvider),
+  acceptAttachment,
   sendMessageHandler,
+);
+communityRouter.get(
+  "/:id/subgroups/:subGroupId/messages/:messageId/attachment",
+  requireAuth(identityProvider),
+  downloadAttachmentHandler,
 );
 communityRouter.post(
   "/:id/subgroups/:subGroupId/join",

@@ -13,6 +13,8 @@ export interface MessageCountQuery {
   from: string;
   /** IANA time zone whose calendar decides each message's day and month. */
   timeZone: string;
+  /** Counts only this user's messages; every author's when omitted. */
+  authorId?: string;
 }
 
 export interface MessagePage {

@@ -7,6 +7,8 @@ import {
 import {
   makeCommunity,
   makeCommunityRepository,
+  makeFileStorage,
+  makeMessage,
   makeMessageIndexer,
   makeMessageRepository,
   makeMessagingProvider,
@@ -27,13 +29,62 @@ const setup = () => {
   const messages = makeMessageRepository();
   const messaging = makeMessagingProvider();
   const indexer = makeMessageIndexer();
-  const useCase = new SendMessageUseCase(communities, messages, messaging, indexer);
-  return { communities, messages, messaging, indexer, useCase };
+  const files = makeFileStorage();
+  const useCase = new SendMessageUseCase(communities, messages, messaging, indexer, files);
+  return { communities, messages, messaging, indexer, files, useCase };
+};
+
+const pdf = {
+  name: "programme.pdf",
+  mimeType: "application/pdf",
+  size: 7,
+  content: Buffer.from("contenu"),
 };
 
 describe("SendMessageUseCase", () => {
   beforeEach(() => vi.spyOn(console, "error").mockImplementation(() => {}));
   afterEach(() => vi.restoreAllMocks());
+
+  describe("with an attached file (US-053)", () => {
+    it("stores the file in Rainbow shared with the bubble, then the message", async () => {
+      const { messages, messaging, files, useCase } = setup();
+      const attachment = {
+        fileId: "rainbow-file-1",
+        name: "programme.pdf",
+        size: 7,
+        mimeType: "application/pdf",
+      };
+      messages.save.mockResolvedValue(makeMessage({ text: "", attachment }));
+
+      const { delivery } = await useCase.execute({ ...input, text: "", file: pdf });
+      await delivery;
+
+      expect(files.uploadToBubble).toHaveBeenCalledWith("user-token", "bubble-sub-1", pdf);
+      expect(messages.save).toHaveBeenCalledWith(expect.objectContaining({ text: "", attachment }));
+      // Rainbow gets the stored file's reference, so its clients show a downloadable card.
+      expect(messaging.sendMessage).toHaveBeenCalledWith("user-token", "user-1", {
+        bubbleId: "bubble-sub-1",
+        text: "",
+        attachment,
+      });
+    });
+
+    it("deletes the stored file when the message can't be saved", async () => {
+      const { messages, files, useCase } = setup();
+      messages.save.mockRejectedValue(new Error("db down"));
+
+      await expect(useCase.execute({ ...input, file: pdf })).rejects.toThrow("db down");
+      expect(files.remove).toHaveBeenCalledWith("user-token", "rainbow-file-1");
+    });
+
+    it("saves nothing when Rainbow refuses the file", async () => {
+      const { messages, files, useCase } = setup();
+      files.uploadToBubble.mockRejectedValue(new Error("quota"));
+
+      await expect(useCase.execute({ ...input, file: pdf })).rejects.toThrow("quota");
+      expect(messages.save).not.toHaveBeenCalled();
+    });
+  });
 
   it("stores the message, then mirrors it to the channel's bubble as the author", async () => {
     const { messages, messaging, useCase } = setup();

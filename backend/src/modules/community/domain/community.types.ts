@@ -23,11 +23,16 @@ export interface MemberActivity {
   lastMessageAt: Date | null;
 }
 
-/** Full member history for the moderator-only profile view (US-032). */
-export interface CommunityMemberProfile extends CommunityMemberDetails {
+/**
+ * A member's profile, open to every member of the community (US-032, opened from the member
+ * list or by clicking an author in a discussion). Personal and moderation data (`email`,
+ * `warningCount`) is only filled in for a moderator viewer, `null` otherwise.
+ */
+export interface CommunityMemberProfile extends Omit<CommunityMemberDetails, "email"> {
+  email: string | null;
   messageCount: number;
   lastMessageAt: Date | null;
-  warningCount: number;
+  warningCount: number | null;
 }
 
 /** `GENERAL` is the community-wide channel (one per community), `THEMATIC` a regular sub-group. */
