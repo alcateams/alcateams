@@ -26,10 +26,10 @@ export const searchCommunitiesHandler = async (req: Request, res: Response) => {
     res.status(400).json({ error: validation.error.flatten().fieldErrors });
     return;
   }
-  const term = validation.data.q;
+  const { q: term, page } = validation.data;
 
   try {
-    const results = await searchCommunitiesUseCase.execute(term, identityId);
+    const results = await searchCommunitiesUseCase.execute(term, identityId, page);
     res.status(200).json(results.map(toCommunitySearchResultResponse));
   } catch (error) {
     console.error("[search-communities] erreur inattendue :", error);

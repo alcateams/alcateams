@@ -96,20 +96,38 @@ export class CommunityRepository implements CommunityRepositoryPort {
     return records.map(toEntity);
   }
 
-  async search(term: string): Promise<Community[]> {
-    const records = await database.community.findMany({
-      where: {
-        OR: [
-          { name: { contains: term, mode: "insensitive" } },
-          { description: { contains: term, mode: "insensitive" } },
-        ],
-      },
-      include: INCLUDE_SUB_GROUPS,
-      orderBy: { name: "asc" },
-      // shortcut: a blank term lists at most 50 communities, add pagination once there are more
-      take: term ? 20 : 50,
-    });
-    return records.map(toEntity);
+  async search(term: string, userId: string, offset: number, limit: number): Promise<Community[]> {
+    const matches = {
+      OR: [
+        { name: { contains: term, mode: "insensitive" as const } },
+        { description: { contains: term, mode: "insensitive" as const } },
+      ],
+    };
+    const notJoined = { ...matches, members: { none: { userId } } };
+    const joined = { ...matches, members: { some: { userId } } };
+    // Two ordered sets laid end to end: the page may straddle the boundary between them.
+    const notJoinedCount = await database.community.count({ where: notJoined });
+    const first =
+      offset < notJoinedCount
+        ? await database.community.findMany({
+            where: notJoined,
+            include: INCLUDE_SUB_GROUPS,
+            orderBy: { name: "asc" },
+            skip: offset,
+            take: limit,
+          })
+        : [];
+    const rest =
+      first.length < limit
+        ? await database.community.findMany({
+            where: joined,
+            include: INCLUDE_SUB_GROUPS,
+            orderBy: { name: "asc" },
+            skip: Math.max(0, offset - notJoinedCount),
+            take: limit - first.length,
+          })
+        : [];
+    return [...first, ...rest].map(toEntity);
   }
 
   async listForUserWithRole(userId: string): Promise<CommunityWithRole[]> {
